@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Search, Filter, Grid, List } from 'lucide-react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,9 @@ import { tracks, genres } from '@/data/mockData';
 import { usePlayer } from '@/contexts/PlayerContext';
 import { Play, Pause, Heart, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import SEOHead from '@/components/seo/SEOHead';
+import { BreadcrumbSchema, ItemListSchema } from '@/components/seo/StructuredData';
+import { KEYWORDS } from '@/lib/seo';
 
 const formatDuration = (seconds: number): string => {
   const mins = Math.floor(seconds / 60);
@@ -26,10 +29,6 @@ const Discover: React.FC = () => {
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  useEffect(() => {
-    document.title = 'Discover AI Music | SunoVerse';
-  }, []);
-
   const filteredTracks = tracks.filter((track) => {
     const matchesGenre = !selectedGenre || track.genre === selectedGenre;
     const matchesSearch = !searchQuery || 
@@ -38,14 +37,38 @@ const Discover: React.FC = () => {
     return matchesGenre && matchesSearch;
   });
 
+  const featuredTracks = filteredTracks.slice(0, 20).map((track, index) => ({
+    name: track.title,
+    url: `/track/${track.id}`,
+    image: track.coverUrl,
+    position: index + 1,
+  }));
+
   return (
     <MainLayout>
+      <SEOHead
+        title="Discover AI Music | Browse Tracks by Genre & Mood"
+        description="Explore thousands of AI-generated music tracks. Filter by genre, mood, and style. Find your next favorite AI song on SunoVerse's discover page."
+        image="/og/og-discover.png"
+        url="/discover"
+        keywords={KEYWORDS.discover}
+      />
+      <BreadcrumbSchema items={[
+        { name: 'Home', url: '/' },
+        { name: 'Discover', url: '/discover' },
+      ]} />
+      <ItemListSchema
+        name="Discover AI Music"
+        description="Browse AI-generated tracks by genre and mood"
+        items={featuredTracks}
+      />
+      
       <div className="container mx-auto px-4 py-8">
         {/* Page Header */}
-        <div className="mb-8">
+        <header className="mb-8">
           <h1 className="font-display text-3xl sm:text-4xl font-bold">Discover</h1>
           <p className="text-muted-foreground mt-2">Explore the latest AI-generated tracks</p>
-        </div>
+        </header>
 
         {/* Search & Filters */}
         <div className="flex flex-col sm:flex-row gap-4 mb-8">
@@ -57,10 +80,11 @@ const Discover: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 bg-muted/50 border-border/50 focus:border-primary/50"
+              aria-label="Search AI music tracks"
             />
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="icon" className="border-border/50">
+            <Button variant="outline" size="icon" className="border-border/50" aria-label="Filter tracks">
               <Filter className="w-4 h-4" />
             </Button>
             <Button
@@ -68,6 +92,7 @@ const Discover: React.FC = () => {
               size="icon"
               className={cn('border-border/50', viewMode === 'grid' && 'bg-muted')}
               onClick={() => setViewMode('grid')}
+              aria-label="Grid view"
             >
               <Grid className="w-4 h-4" />
             </Button>
@@ -76,6 +101,7 @@ const Discover: React.FC = () => {
               size="icon"
               className={cn('border-border/50', viewMode === 'list' && 'bg-muted')}
               onClick={() => setViewMode('list')}
+              aria-label="List view"
             >
               <List className="w-4 h-4" />
             </Button>
@@ -83,7 +109,7 @@ const Discover: React.FC = () => {
         </div>
 
         {/* Genre Pills */}
-        <div className="flex flex-wrap gap-2 mb-8">
+        <nav className="flex flex-wrap gap-2 mb-8" aria-label="Genre filters">
           <Button
             variant={selectedGenre === null ? 'default' : 'outline'}
             size="sm"
@@ -111,121 +137,132 @@ const Discover: React.FC = () => {
               {genre.name}
             </Button>
           ))}
-        </div>
+        </nav>
 
         {/* Tracks List */}
-        {viewMode === 'list' ? (
-          <div className="bg-gradient-card rounded-xl border border-border/30 overflow-hidden">
-            {/* Header */}
-            <div className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-4 py-3 border-b border-border/30 text-sm text-muted-foreground">
-              <span className="w-10">#</span>
-              <span>Title</span>
-              <span className="hidden sm:block w-24">Genre</span>
-              <span className="hidden md:block w-20 text-right">Plays</span>
-              <span className="w-16 text-right"><Clock className="w-4 h-4 inline" /></span>
-            </div>
+        <main>
+          {viewMode === 'list' ? (
+            <div className="bg-gradient-card rounded-xl border border-border/30 overflow-hidden">
+              {/* Header */}
+              <div className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-4 py-3 border-b border-border/30 text-sm text-muted-foreground">
+                <span className="w-10">#</span>
+                <span>Title</span>
+                <span className="hidden sm:block w-24">Genre</span>
+                <span className="hidden md:block w-20 text-right">Plays</span>
+                <span className="w-16 text-right"><Clock className="w-4 h-4 inline" aria-hidden="true" /></span>
+              </div>
 
-            {/* Track Rows */}
-            {filteredTracks.map((track, index) => {
-              const isCurrentTrack = currentTrack?.id === track.id;
-              const isTrackPlaying = isCurrentTrack && isPlaying;
+              {/* Track Rows */}
+              {filteredTracks.map((track, index) => {
+                const isCurrentTrack = currentTrack?.id === track.id;
+                const isTrackPlaying = isCurrentTrack && isPlaying;
 
-              return (
-                <div
-                  key={track.id}
-                  className={cn(
-                    'grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-4 py-3 items-center group hover:bg-muted/30 transition-colors cursor-pointer',
-                    isCurrentTrack && 'bg-primary/5'
-                  )}
-                  onClick={() => playTrack(track)}
-                >
-                  <span className="w-10 text-muted-foreground group-hover:hidden">
-                    {index + 1}
-                  </span>
-                  <span className="w-10 hidden group-hover:flex items-center justify-center">
-                    {isTrackPlaying ? (
-                      <Pause className="w-4 h-4 text-primary" />
-                    ) : (
-                      <Play className="w-4 h-4 text-primary" />
+                return (
+                  <article
+                    key={track.id}
+                    className={cn(
+                      'grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-4 py-3 items-center group hover:bg-muted/30 transition-colors cursor-pointer',
+                      isCurrentTrack && 'bg-primary/5'
                     )}
-                  </span>
-
-                  <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={track.coverUrl}
-                      alt={track.title}
-                      className="w-10 h-10 rounded object-cover flex-shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <p className={cn(
-                        'font-medium truncate',
-                        isCurrentTrack ? 'text-primary' : 'text-foreground'
-                      )}>
-                        {track.title}
-                      </p>
-                      <p className="text-sm text-muted-foreground truncate">{track.artist}</p>
-                    </div>
-                  </div>
-
-                  <span className="hidden sm:block w-24 text-sm text-muted-foreground">
-                    {track.genre}
-                  </span>
-
-                  <span className="hidden md:block w-20 text-right text-sm text-muted-foreground">
-                    {formatPlays(track.plays)}
-                  </span>
-
-                  <div className="flex items-center gap-2 w-16 justify-end">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="w-7 h-7 opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={(e) => { e.stopPropagation(); }}
-                    >
-                      <Heart className="w-4 h-4 text-muted-foreground hover:text-accent" />
-                    </Button>
-                    <span className="text-sm text-muted-foreground">
-                      {formatDuration(track.duration)}
+                    onClick={() => playTrack(track)}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Play ${track.title} by ${track.artist}`}
+                  >
+                    <span className="w-10 text-muted-foreground group-hover:hidden">
+                      {index + 1}
                     </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {filteredTracks.map((track) => {
-              const isCurrentTrack = currentTrack?.id === track.id;
-              const isTrackPlaying = isCurrentTrack && isPlaying;
+                    <span className="w-10 hidden group-hover:flex items-center justify-center">
+                      {isTrackPlaying ? (
+                        <Pause className="w-4 h-4 text-primary" />
+                      ) : (
+                        <Play className="w-4 h-4 text-primary" />
+                      )}
+                    </span>
 
-              return (
-                <div
-                  key={track.id}
-                  className="group bg-gradient-card rounded-xl p-4 border border-border/30 card-hover cursor-pointer"
-                  onClick={() => playTrack(track)}
-                >
-                  <div className="relative aspect-square rounded-lg overflow-hidden mb-3">
-                    <img
-                      src={track.coverUrl}
-                      alt={track.title}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <div className={cn(
-                      'absolute inset-0 bg-background/60 flex items-center justify-center transition-opacity',
-                      isTrackPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                    )}>
-                      <Button size="icon" className="w-12 h-12 rounded-full bg-primary text-primary-foreground">
-                        {isTrackPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
-                      </Button>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={track.coverUrl}
+                        alt={`${track.title} album cover`}
+                        className="w-10 h-10 rounded object-cover flex-shrink-0"
+                        loading="lazy"
+                      />
+                      <div className="min-w-0">
+                        <p className={cn(
+                          'font-medium truncate',
+                          isCurrentTrack ? 'text-primary' : 'text-foreground'
+                        )}>
+                          {track.title}
+                        </p>
+                        <p className="text-sm text-muted-foreground truncate">{track.artist}</p>
+                      </div>
                     </div>
-                  </div>
-                  <h3 className="font-semibold truncate text-foreground">{track.title}</h3>
-                  <p className="text-sm text-muted-foreground truncate">{track.artist}</p>
-                </div>
-              );
-            })}
-          </div>
-        )}
+
+                    <span className="hidden sm:block w-24 text-sm text-muted-foreground">
+                      {track.genre}
+                    </span>
+
+                    <span className="hidden md:block w-20 text-right text-sm text-muted-foreground">
+                      {formatPlays(track.plays)}
+                    </span>
+
+                    <div className="flex items-center gap-2 w-16 justify-end">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="w-7 h-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={(e) => { e.stopPropagation(); }}
+                        aria-label={`Like ${track.title}`}
+                      >
+                        <Heart className="w-4 h-4 text-muted-foreground hover:text-accent" />
+                      </Button>
+                      <span className="text-sm text-muted-foreground">
+                        {formatDuration(track.duration)}
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              {filteredTracks.map((track) => {
+                const isCurrentTrack = currentTrack?.id === track.id;
+                const isTrackPlaying = isCurrentTrack && isPlaying;
+
+                return (
+                  <article
+                    key={track.id}
+                    className="group bg-gradient-card rounded-xl p-4 border border-border/30 card-hover cursor-pointer"
+                    onClick={() => playTrack(track)}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Play ${track.title} by ${track.artist}`}
+                  >
+                    <div className="relative aspect-square rounded-lg overflow-hidden mb-3">
+                      <img
+                        src={track.coverUrl}
+                        alt={`${track.title} album cover`}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                      <div className={cn(
+                        'absolute inset-0 bg-background/60 flex items-center justify-center transition-opacity',
+                        isTrackPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                      )}>
+                        <Button size="icon" className="w-12 h-12 rounded-full bg-primary text-primary-foreground">
+                          {isTrackPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+                        </Button>
+                      </div>
+                    </div>
+                    <h3 className="font-semibold truncate text-foreground">{track.title}</h3>
+                    <p className="text-sm text-muted-foreground truncate">{track.artist}</p>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </main>
       </div>
     </MainLayout>
   );

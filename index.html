@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     
+    <!-- Preconnect for performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="dns-prefetch" href="https://images.unsplash.com" />
+    
     <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#00d4ff" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -13,30 +18,46 @@
     <meta name="application-name" content="SunoVerse" />
     <meta name="msapplication-TileColor" content="#00d4ff" />
     <meta name="msapplication-tap-highlight" content="no" />
+    <meta name="format-detection" content="telephone=no" />
     
     <!-- App Icons -->
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="mask-icon" href="/masked-icon.svg" color="#00d4ff" />
     
-    <title>SunoVerse - AI Music Platform</title>
-    <meta name="description" content="Discover, create, and stream AI-generated music from creators worldwide. Experience the future of music with SunoVerse." />
+    <!-- Base SEO - Will be overridden by React Helmet on each page -->
+    <title>SunoVerse - AI Music Streaming Platform | Discover AI-Generated Music</title>
+    <meta name="description" content="Discover, create, and stream AI-generated music from creators worldwide. Experience the future of music with SunoVerse - the premier platform for Suno AI music." />
     <meta name="author" content="SunoVerse" />
-    <meta name="keywords" content="AI music, Suno, music streaming, AI generated music, music discovery, creators" />
+    <meta name="keywords" content="AI music, Suno, music streaming, AI generated music, music discovery, AI creators, music platform" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    
+    <!-- Language -->
+    <meta property="og:locale" content="en_US" />
+    <link rel="alternate" hreflang="en" href="https://sunoverse.app" />
+    
+    <!-- Canonical -->
+    <link rel="canonical" href="https://sunoverse.app/" />
 
     <!-- Open Graph -->
-    <meta property="og:title" content="SunoVerse - AI Music Platform" />
-    <meta property="og:description" content="Discover, create, and stream AI-generated music from creators worldwide." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:url" content="https://sunoverse.app/" />
+    <meta property="og:title" content="SunoVerse - AI Music Streaming Platform" />
+    <meta property="og:description" content="Discover, create, and stream AI-generated music from creators worldwide. Experience the future of music." />
+    <meta property="og:image" content="https://sunoverse.app/og/og-home.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="SunoVerse AI Music Platform" />
     <meta property="og:site_name" content="SunoVerse" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@SunoVerse" />
-    <meta name="twitter:title" content="SunoVerse - AI Music Platform" />
+    <meta name="twitter:creator" content="@SunoVerse" />
+    <meta name="twitter:title" content="SunoVerse - AI Music Streaming Platform" />
     <meta name="twitter:description" content="Discover, create, and stream AI-generated music from creators worldwide." />
-    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:image" content="https://sunoverse.app/og/og-home.png" />
+    <meta name="twitter:image:alt" content="SunoVerse AI Music Platform" />
   </head>
 
   <body>

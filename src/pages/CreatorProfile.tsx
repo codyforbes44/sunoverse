@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import { CreatorHeader } from '@/components/creator/CreatorHeader';
@@ -7,6 +7,9 @@ import { CreatorStats } from '@/components/creator/CreatorStats';
 import { creators, tracks } from '@/data/mockData';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
+import SEOHead from '@/components/seo/SEOHead';
+import { MusicGroupSchema, BreadcrumbSchema } from '@/components/seo/StructuredData';
+import { KEYWORDS, getCanonicalUrl } from '@/lib/seo';
 
 const CreatorProfile = () => {
   const { id } = useParams<{ id: string }>();
@@ -22,15 +25,15 @@ const CreatorProfile = () => {
     [id]
   );
 
-  useEffect(() => {
-    if (creator) {
-      document.title = `${creator.name} - SunoVerse`;
-    }
-  }, [creator]);
-
   if (!creator) {
     return (
       <MainLayout>
+        <SEOHead
+          title="Creator Not Found"
+          description="The AI music creator you're looking for doesn't exist on SunoVerse."
+          url={`/creator/${id}`}
+          noindex={true}
+        />
         <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
           <h1 className="text-4xl font-display font-bold mb-4">Creator Not Found</h1>
           <p className="text-muted-foreground mb-6">
@@ -45,11 +48,37 @@ const CreatorProfile = () => {
     );
   }
 
+  const creatorUrl = `/creator/${creator.id}`;
+  const creatorKeywords = [...KEYWORDS.creator, ...creator.genres];
+  const totalPlays = creatorTracks.reduce((sum, t) => sum + t.plays, 0);
+
   return (
     <MainLayout>
-      <div className="min-h-screen pb-32">
+      <SEOHead
+        title={`${creator.name} - AI Music Creator`}
+        description={`Discover ${creator.name}'s AI-generated music on SunoVerse. ${creatorTracks.length} tracks, ${creator.followers.toLocaleString()} followers. Genres: ${creator.genres.join(', ')}.`}
+        image={creator.avatarUrl || '/og/og-creator.png'}
+        url={creatorUrl}
+        type="profile"
+        keywords={creatorKeywords}
+      />
+      <MusicGroupSchema
+        name={creator.name}
+        image={creator.avatarUrl}
+        url={getCanonicalUrl(creatorUrl)}
+        description={creator.bio}
+        genre={creator.genres}
+        numberOfTracks={creatorTracks.length}
+      />
+      <BreadcrumbSchema items={[
+        { name: 'Home', url: '/' },
+        { name: 'Creators', url: '/discover' },
+        { name: creator.name, url: creatorUrl },
+      ]} />
+      
+      <article className="min-h-screen pb-32">
         {/* Back Button */}
-        <div className="absolute top-20 left-4 z-20">
+        <nav className="absolute top-20 left-4 z-20" aria-label="Back navigation">
           <Button
             variant="ghost"
             size="sm"
@@ -59,7 +88,7 @@ const CreatorProfile = () => {
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back
           </Button>
-        </div>
+        </nav>
 
         <CreatorHeader creator={creator} />
         
@@ -67,7 +96,7 @@ const CreatorProfile = () => {
           <CreatorStats tracks={creatorTracks} />
           <CreatorTracks tracks={creatorTracks} />
         </div>
-      </div>
+      </article>
     </MainLayout>
   );
 };

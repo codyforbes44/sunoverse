@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import { CommentSection } from '@/components/social/CommentSection';
@@ -10,6 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Play, Pause, Heart, ArrowLeft, Clock, TrendingUp, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
+import SEOHead from '@/components/seo/SEOHead';
+import { MusicRecordingSchema, BreadcrumbSchema } from '@/components/seo/StructuredData';
+import { KEYWORDS, getCanonicalUrl } from '@/lib/seo';
 
 const formatDuration = (seconds: number): string => {
   const mins = Math.floor(seconds / 60);
@@ -38,15 +41,15 @@ const TrackDetail = () => {
   const isFavorite = track ? favorites.includes(track.id) : false;
   const isCurrentTrack = currentTrack?.id === track?.id;
 
-  useEffect(() => {
-    if (track) {
-      document.title = `${track.title} by ${track.artist} - SunoVerse`;
-    }
-  }, [track]);
-
   if (!track) {
     return (
       <MainLayout>
+        <SEOHead
+          title="Track Not Found"
+          description="The track you're looking for doesn't exist on SunoVerse."
+          url={`/track/${id}`}
+          noindex={true}
+        />
         <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
           <h1 className="text-4xl font-display font-bold mb-4">Track Not Found</h1>
           <p className="text-muted-foreground mb-6">
@@ -69,15 +72,42 @@ const TrackDetail = () => {
     }
   };
 
+  const trackUrl = `/track/${track.id}`;
+  const trackKeywords = [...KEYWORDS.track, track.genre, track.mood, track.artist];
+
   return (
     <MainLayout>
-      <div className="min-h-screen pb-32">
+      <SEOHead
+        title={`${track.title} by ${track.artist}`}
+        description={`Listen to "${track.title}" by ${track.artist} on SunoVerse. ${track.genre} AI-generated music with ${formatNumber(track.plays)} plays. ${track.mood} vibes.`}
+        image={track.coverUrl}
+        url={trackUrl}
+        type="music.song"
+        keywords={trackKeywords}
+      />
+      <MusicRecordingSchema
+        name={track.title}
+        artist={track.artist}
+        duration={track.duration}
+        datePublished={track.createdAt}
+        image={track.coverUrl}
+        url={getCanonicalUrl(trackUrl)}
+        genre={track.genre}
+        plays={track.plays}
+      />
+      <BreadcrumbSchema items={[
+        { name: 'Home', url: '/' },
+        { name: 'Discover', url: '/discover' },
+        { name: track.title, url: trackUrl },
+      ]} />
+      
+      <article className="min-h-screen pb-32">
         {/* Hero Section */}
-        <div className="relative">
-          <div className="absolute inset-0 h-96 overflow-hidden">
+        <header className="relative">
+          <div className="absolute inset-0 h-96 overflow-hidden" aria-hidden="true">
             <img
               src={track.coverUrl}
-              alt={track.title}
+              alt=""
               className="w-full h-full object-cover blur-3xl opacity-30"
             />
             <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/80 to-background" />
@@ -85,25 +115,27 @@ const TrackDetail = () => {
 
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24">
             {/* Back Button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate(-1)}
-              className="mb-6"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back
-            </Button>
+            <nav aria-label="Back navigation">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate(-1)}
+                className="mb-6"
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back
+              </Button>
+            </nav>
 
             <div className="flex flex-col md:flex-row gap-8">
               {/* Album Art */}
-              <div className="flex-shrink-0">
+              <figure className="flex-shrink-0">
                 <img
                   src={track.coverUrl}
-                  alt={track.title}
+                  alt={`${track.title} album artwork`}
                   className="w-64 h-64 md:w-80 md:h-80 rounded-2xl object-cover shadow-2xl shadow-neon-cyan/20"
                 />
-              </div>
+              </figure>
 
               {/* Track Info */}
               <div className="flex-1">
@@ -123,26 +155,28 @@ const TrackDetail = () => {
                 </button>
 
                 {/* Stats */}
-                <div className="flex flex-wrap gap-6 mb-6 text-sm">
+                <dl className="flex flex-wrap gap-6 mb-6 text-sm">
                   <div className="flex items-center gap-2 text-muted-foreground">
-                    <TrendingUp className="w-4 h-4" />
-                    <span className="font-semibold text-foreground">{formatNumber(track.plays)}</span>
-                    plays
+                    <TrendingUp className="w-4 h-4" aria-hidden="true" />
+                    <dt className="sr-only">Play count</dt>
+                    <dd><span className="font-semibold text-foreground">{formatNumber(track.plays)}</span> plays</dd>
                   </div>
                   <div className="flex items-center gap-2 text-muted-foreground">
-                    <Heart className="w-4 h-4" />
-                    <span className="font-semibold text-foreground">{formatNumber(track.likes)}</span>
-                    likes
+                    <Heart className="w-4 h-4" aria-hidden="true" />
+                    <dt className="sr-only">Like count</dt>
+                    <dd><span className="font-semibold text-foreground">{formatNumber(track.likes)}</span> likes</dd>
                   </div>
                   <div className="flex items-center gap-2 text-muted-foreground">
-                    <Clock className="w-4 h-4" />
-                    {formatDuration(track.duration)}
+                    <Clock className="w-4 h-4" aria-hidden="true" />
+                    <dt className="sr-only">Duration</dt>
+                    <dd>{formatDuration(track.duration)}</dd>
                   </div>
                   <div className="flex items-center gap-2 text-muted-foreground">
-                    <Calendar className="w-4 h-4" />
-                    {format(new Date(track.createdAt), 'MMM d, yyyy')}
+                    <Calendar className="w-4 h-4" aria-hidden="true" />
+                    <dt className="sr-only">Release date</dt>
+                    <dd>{format(new Date(track.createdAt), 'MMM d, yyyy')}</dd>
                   </div>
-                </div>
+                </dl>
 
                 {/* Tags */}
                 <div className="flex flex-wrap gap-2 mb-8">
@@ -162,9 +196,9 @@ const TrackDetail = () => {
                     className="bg-gradient-to-r from-neon-cyan to-neon-purple hover:opacity-90"
                   >
                     {isCurrentTrack && isPlaying ? (
-                      <><Pause className="w-5 h-5 mr-2" /> Pause</>
+                      <><Pause className="w-5 h-5 mr-2" aria-hidden="true" /> Pause</>
                     ) : (
-                      <><Play className="w-5 h-5 mr-2" /> Play</>
+                      <><Play className="w-5 h-5 mr-2" aria-hidden="true" /> Play</>
                     )}
                   </Button>
                   
@@ -173,6 +207,7 @@ const TrackDetail = () => {
                     size="lg"
                     onClick={() => toggleFavorite(track.id)}
                     className={isFavorite ? 'text-neon-magenta border-neon-magenta/50' : ''}
+                    aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
                   >
                     <Heart className={`w-5 h-5 ${isFavorite ? 'fill-current' : ''}`} />
                   </Button>
@@ -182,15 +217,16 @@ const TrackDetail = () => {
               </div>
             </div>
           </div>
-        </div>
+        </header>
 
         {/* Comments Section */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12" aria-labelledby="comments-heading">
+          <h2 id="comments-heading" className="sr-only">Comments</h2>
           <div className="max-w-3xl">
             <CommentSection trackId={track.id} />
           </div>
-        </div>
-      </div>
+        </section>
+      </article>
     </MainLayout>
   );
 };

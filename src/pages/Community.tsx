@@ -1,15 +1,13 @@
-import { useEffect } from 'react';
 import MainLayout from '@/components/layout/MainLayout';
 import { ActivityFeed } from '@/components/social/ActivityFeed';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, TrendingUp, MessageSquare, Heart } from 'lucide-react';
 import { tracks, creators } from '@/data/mockData';
+import SEOHead from '@/components/seo/SEOHead';
+import { BreadcrumbSchema } from '@/components/seo/StructuredData';
+import { KEYWORDS } from '@/lib/seo';
 
 const Community = () => {
-  useEffect(() => {
-    document.title = 'Community - SunoVerse';
-  }, []);
-
   // Calculate some stats
   const totalPlays = tracks.reduce((sum, t) => sum + t.plays, 0);
   const totalLikes = tracks.reduce((sum, t) => sum + t.likes, 0);
@@ -23,102 +21,117 @@ const Community = () => {
 
   return (
     <MainLayout>
+      <SEOHead
+        title="Community | Activity Feed & Trending"
+        description="Join the SunoVerse community. See what's trending, discover new AI music creators, and connect with fellow music enthusiasts."
+        image="/og/og-community.png"
+        url="/community"
+        keywords={KEYWORDS.community}
+      />
+      <BreadcrumbSchema items={[
+        { name: 'Home', url: '/' },
+        { name: 'Community', url: '/community' },
+      ]} />
+      
       <div className="min-h-screen py-8 pb-32">
         <div className="container mx-auto px-4">
           {/* Header */}
-          <div className="mb-8">
+          <header className="mb-8">
             <h1 className="text-4xl font-display font-bold mb-2">Community</h1>
             <p className="text-muted-foreground">
               See what's happening in the SunoVerse community
             </p>
-          </div>
+          </header>
 
           {/* Stats Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            <Card className="bg-card/50 border-border/50">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-neon-cyan/10">
-                    <TrendingUp className="w-5 h-5 text-neon-cyan" />
+          <section aria-labelledby="stats-heading" className="mb-8">
+            <h2 id="stats-heading" className="sr-only">Community Statistics</h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <Card className="bg-card/50 border-border/50">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-neon-cyan/10">
+                      <TrendingUp className="w-5 h-5 text-neon-cyan" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold">{formatNumber(totalPlays)}</p>
+                      <p className="text-xs text-muted-foreground">Total Plays</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-2xl font-bold">{formatNumber(totalPlays)}</p>
-                    <p className="text-xs text-muted-foreground">Total Plays</p>
+                </CardContent>
+              </Card>
+              
+              <Card className="bg-card/50 border-border/50">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-neon-magenta/10">
+                      <Heart className="w-5 h-5 text-neon-magenta" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold">{formatNumber(totalLikes)}</p>
+                      <p className="text-xs text-muted-foreground">Total Likes</p>
+                    </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card className="bg-card/50 border-border/50">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-neon-magenta/10">
-                    <Heart className="w-5 h-5 text-neon-magenta" />
+                </CardContent>
+              </Card>
+              
+              <Card className="bg-card/50 border-border/50">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-neon-purple/10">
+                      <Users className="w-5 h-5 text-neon-purple" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold">{formatNumber(totalFollowers)}</p>
+                      <p className="text-xs text-muted-foreground">Followers</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-2xl font-bold">{formatNumber(totalLikes)}</p>
-                    <p className="text-xs text-muted-foreground">Total Likes</p>
+                </CardContent>
+              </Card>
+              
+              <Card className="bg-card/50 border-border/50">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-neon-blue/10">
+                      <MessageSquare className="w-5 h-5 text-neon-blue" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold">{creators.length}</p>
+                      <p className="text-xs text-muted-foreground">Creators</p>
+                    </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card className="bg-card/50 border-border/50">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-neon-purple/10">
-                    <Users className="w-5 h-5 text-neon-purple" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold">{formatNumber(totalFollowers)}</p>
-                    <p className="text-xs text-muted-foreground">Followers</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card className="bg-card/50 border-border/50">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-neon-blue/10">
-                    <MessageSquare className="w-5 h-5 text-neon-blue" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold">{creators.length}</p>
-                    <p className="text-xs text-muted-foreground">Creators</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+                </CardContent>
+              </Card>
+            </div>
+          </section>
 
           {/* Main Content */}
           <div className="grid md:grid-cols-3 gap-8">
             {/* Activity Feed */}
-            <div className="md:col-span-2">
+            <section aria-labelledby="activity-heading" className="md:col-span-2">
               <Card className="bg-card/50 border-border/50">
                 <CardHeader>
-                  <CardTitle>Recent Activity</CardTitle>
+                  <CardTitle id="activity-heading">Recent Activity</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ActivityFeed />
                 </CardContent>
               </Card>
-            </div>
+            </section>
 
             {/* Trending Tracks */}
-            <div>
+            <aside aria-labelledby="trending-heading">
               <Card className="bg-card/50 border-border/50">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-neon-cyan" />
+                  <CardTitle id="trending-heading" className="flex items-center gap-2">
+                    <TrendingUp className="w-5 h-5 text-neon-cyan" aria-hidden="true" />
                     Trending Now
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-3">
+                  <ol className="space-y-3">
                     {tracks.slice(0, 5).map((track, index) => (
-                      <div
+                      <li
                         key={track.id}
                         className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors cursor-pointer"
                       >
@@ -127,8 +140,9 @@ const Community = () => {
                         </span>
                         <img
                           src={track.coverUrl}
-                          alt={track.title}
+                          alt={`${track.title} album cover`}
                           className="w-10 h-10 rounded object-cover"
+                          loading="lazy"
                         />
                         <div className="flex-1 min-w-0">
                           <p className="font-medium truncate text-sm">{track.title}</p>
@@ -139,12 +153,12 @@ const Community = () => {
                         <span className="text-xs text-muted-foreground">
                           {formatNumber(track.plays)}
                         </span>
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ol>
                 </CardContent>
               </Card>
-            </div>
+            </aside>
           </div>
         </div>
       </div>
