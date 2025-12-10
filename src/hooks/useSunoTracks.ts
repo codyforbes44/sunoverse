@@ -36,8 +36,7 @@ export function useSunoTracks() {
         .from('suno_tracks')
         .select('*')
         .eq('status', 'complete')
-        .order('created_at', { ascending: false })
-        .limit(50);
+        .order('created_at', { ascending: false });
 
       if (fetchError) {
         throw fetchError;
