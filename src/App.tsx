@@ -17,6 +17,7 @@ import Community from "./pages/Community";
 import TrackDetail from "./pages/TrackDetail";
 import Install from "./pages/Install";
 import GenrePage from "./pages/GenrePage";
+import MoodRadio from "./pages/MoodRadio";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -41,6 +42,7 @@ const App = () => (
               <Route path="/community" element={<Community />} />
               <Route path="/track/:id" element={<TrackDetail />} />
               <Route path="/genre/:slug" element={<GenrePage />} />
+              <Route path="/mood-radio" element={<MoodRadio />} />
               <Route path="/install" element={<Install />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
