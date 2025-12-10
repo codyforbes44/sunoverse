@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Home, Compass, Library, Users, Sparkles } from 'lucide-react';
+import { Home, Compass, Library, Radio, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePlayer } from '@/contexts/PlayerContext';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ const navItems = [
   { path: '/', icon: Home, label: 'Home' },
   { path: '/discover', icon: Compass, label: 'Discover' },
   { path: '/library', icon: Library, label: 'Library' },
-  { path: '/community', icon: Users, label: 'Community' },
+  { path: '/mood-radio', icon: Radio, label: 'Radio' },
 ];
 
 const BottomNav: React.FC = () => {
