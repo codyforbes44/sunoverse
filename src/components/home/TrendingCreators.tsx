@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { creators } from '@/data/mockData';
@@ -15,6 +16,8 @@ const formatFollowers = (followers: number): string => {
 };
 
 const TrendingCreators: React.FC = () => {
+  const navigate = useNavigate();
+
   return (
     <section className="py-16 bg-muted/30">
       <div className="container mx-auto px-4">
@@ -34,6 +37,7 @@ const TrendingCreators: React.FC = () => {
           {creators.map((creator, index) => (
             <div
               key={creator.id}
+              onClick={() => navigate(`/creator/${creator.id}`)}
               className={cn(
                 'flex-shrink-0 w-[280px] bg-gradient-card rounded-2xl border border-border/30 overflow-hidden card-hover cursor-pointer group'
               )}
