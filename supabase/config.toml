@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.suno-browse]
 verify_jwt = false
+
+[functions.generate-track-covers]
+verify_jwt = false
