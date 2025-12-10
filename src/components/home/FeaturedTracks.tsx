@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Play, Pause, Heart, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { tracks } from '@/data/mockData';
@@ -16,6 +17,7 @@ const formatPlays = (plays: number): string => {
 };
 
 const FeaturedTracks: React.FC = () => {
+  const navigate = useNavigate();
   const { currentTrack, isPlaying, playTrack } = usePlayer();
 
   return (
@@ -98,7 +100,7 @@ const FeaturedTracks: React.FC = () => {
                 </div>
 
                 {/* Track Info */}
-                <div className="space-y-1">
+                <div className="space-y-1" onClick={() => navigate(`/track/${track.id}`)}>
                   <h3 className="font-semibold truncate text-foreground group-hover:text-primary transition-colors">
                     {track.title}
                   </h3>

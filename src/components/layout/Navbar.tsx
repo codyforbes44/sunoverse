@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Search, Home, Compass, Library, Menu, X, User, LogOut } from 'lucide-react';
+import { Search, Home, Compass, Library, Menu, X, User, LogOut, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -25,6 +25,7 @@ const Navbar: React.FC = () => {
     { path: '/', label: 'Home', icon: Home },
     { path: '/discover', label: 'Discover', icon: Compass },
     { path: '/library', label: 'Library', icon: Library },
+    { path: '/community', label: 'Community', icon: Users },
   ];
 
   const handleSignOut = async () => {
