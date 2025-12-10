@@ -89,16 +89,31 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const playTrack = useCallback((track: Track) => {
     if (audioRef.current) {
+      // If same track, toggle play/pause
       if (currentTrack?.id === track.id) {
-        togglePlay();
+        if (isPlaying) {
+          audioRef.current.pause();
+        } else {
+          audioRef.current.play();
+        }
+        setIsPlaying(!isPlaying);
         return;
       }
+      
+      // Explicitly pause and reset before playing new track
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      
       audioRef.current.src = track.audioUrl;
-      audioRef.current.play();
+      audioRef.current.play().catch(err => {
+        console.error('Failed to play audio:', err);
+        setIsPlaying(false);
+      });
       setCurrentTrack(track);
       setIsPlaying(true);
+      setProgress(0);
     }
-  }, [currentTrack]);
+  }, [currentTrack, isPlaying]);
 
   const togglePlay = useCallback(() => {
     if (audioRef.current && currentTrack) {
