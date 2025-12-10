@@ -26,12 +26,10 @@ export const OfflineIndicator = () => {
 
   return (
     <div 
-      className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-top-2 duration-300 ${
-        !isOnline ? '' : 'animate-out fade-out-0 slide-out-to-top-2'
-      }`}
+      className="fixed top-[72px] left-1/2 -translate-x-1/2 z-[55] animate-in slide-in-from-top-2 duration-300"
     >
       <div 
-        className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium shadow-lg ${
+        className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium shadow-lg backdrop-blur-xl ${
           isOnline 
             ? 'bg-green-500/20 text-green-400 border border-green-500/30' 
             : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
@@ -45,7 +43,7 @@ export const OfflineIndicator = () => {
         ) : (
           <>
             <WifiOff className="w-4 h-4" />
-            <span>You're offline - cached music available</span>
+            <span>You're offline</span>
           </>
         )}
       </div>
