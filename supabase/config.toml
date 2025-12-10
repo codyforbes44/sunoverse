@@ -1,1 +1,10 @@
 project_id = "qmvsdwyixcxaomtmldqu"
+
+[functions.suno-generate]
+verify_jwt = false
+
+[functions.suno-tracks]
+verify_jwt = false
+
+[functions.suno-browse]
+verify_jwt = false

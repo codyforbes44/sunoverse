@@ -211,6 +211,69 @@ export type Database = {
         }
         Relationships: []
       }
+      suno_tracks: {
+        Row: {
+          audio_url: string | null
+          created_at: string | null
+          creator_name: string | null
+          duration: number | null
+          id: string
+          image_url: string | null
+          likes: number | null
+          lyrics: string | null
+          plays: number | null
+          prompt: string | null
+          status: string | null
+          stream_url: string | null
+          style: string | null
+          suno_id: string | null
+          tags: string[] | null
+          task_id: string | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          audio_url?: string | null
+          created_at?: string | null
+          creator_name?: string | null
+          duration?: number | null
+          id?: string
+          image_url?: string | null
+          likes?: number | null
+          lyrics?: string | null
+          plays?: number | null
+          prompt?: string | null
+          status?: string | null
+          stream_url?: string | null
+          style?: string | null
+          suno_id?: string | null
+          tags?: string[] | null
+          task_id?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          audio_url?: string | null
+          created_at?: string | null
+          creator_name?: string | null
+          duration?: number | null
+          id?: string
+          image_url?: string | null
+          likes?: number | null
+          lyrics?: string | null
+          plays?: number | null
+          prompt?: string | null
+          status?: string | null
+          stream_url?: string | null
+          style?: string | null
+          suno_id?: string | null
+          tags?: string[] | null
+          task_id?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
