@@ -30,20 +30,104 @@ export interface Creator {
 export interface Genre {
   id: string;
   name: string;
+  slug: string;
   coverUrl: string;
   color: string;
   trackCount: number;
+  description?: string;
+  relatedGenres?: string[];
+  featuredMoods?: string[];
 }
 
 export const genres: Genre[] = [
-  { id: "1", name: "Electronic", coverUrl: "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=400", color: "from-neon-cyan/30 to-neon-purple/30", trackCount: 2453 },
-  { id: "2", name: "Hip Hop", coverUrl: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400", color: "from-neon-purple/30 to-neon-magenta/30", trackCount: 1876 },
-  { id: "3", name: "Pop", coverUrl: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400", color: "from-neon-magenta/30 to-neon-cyan/30", trackCount: 3201 },
-  { id: "4", name: "Lo-Fi", coverUrl: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=400", color: "from-neon-blue/30 to-neon-cyan/30", trackCount: 1543 },
-  { id: "5", name: "Rock", coverUrl: "https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=400", color: "from-destructive/30 to-neon-purple/30", trackCount: 987 },
-  { id: "6", name: "Jazz", coverUrl: "https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=400", color: "from-amber-500/30 to-neon-purple/30", trackCount: 654 },
-  { id: "7", name: "Classical", coverUrl: "https://images.unsplash.com/photo-1507838153414-b4b713384a76?w=400", color: "from-neon-cyan/30 to-emerald-500/30", trackCount: 432 },
-  { id: "8", name: "Ambient", coverUrl: "https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=400", color: "from-neon-purple/30 to-neon-blue/30", trackCount: 876 },
+  { 
+    id: "1", 
+    name: "Electronic", 
+    slug: "electronic",
+    coverUrl: "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=400", 
+    color: "from-neon-cyan/30 to-neon-purple/30", 
+    trackCount: 2453,
+    description: "Explore the cutting edge of AI-generated electronic music. From pulsing synths to ethereal soundscapes, discover tracks that push the boundaries of digital sound design and rhythmic innovation.",
+    relatedGenres: ["ambient", "lo-fi", "pop"],
+    featuredMoods: ["Energetic", "Chill", "Dreamy"]
+  },
+  { 
+    id: "2", 
+    name: "Hip Hop", 
+    slug: "hip-hop",
+    coverUrl: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400", 
+    color: "from-neon-purple/30 to-neon-magenta/30", 
+    trackCount: 1876,
+    description: "AI meets the streets with innovative hip hop beats. Experience hard-hitting drums, creative samples, and unique flows crafted by artificial intelligence.",
+    relatedGenres: ["lo-fi", "pop", "electronic"],
+    featuredMoods: ["Energetic", "Dark", "Happy"]
+  },
+  { 
+    id: "3", 
+    name: "Pop", 
+    slug: "pop",
+    coverUrl: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400", 
+    color: "from-neon-magenta/30 to-neon-cyan/30", 
+    trackCount: 3201,
+    description: "Catchy hooks and memorable melodies powered by AI. Discover pop tracks that showcase the perfect blend of accessibility and innovation.",
+    relatedGenres: ["electronic", "hip-hop", "rock"],
+    featuredMoods: ["Happy", "Energetic", "Romantic"]
+  },
+  { 
+    id: "4", 
+    name: "Lo-Fi", 
+    slug: "lo-fi",
+    coverUrl: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=400", 
+    color: "from-neon-blue/30 to-neon-cyan/30", 
+    trackCount: 1543,
+    description: "Chill beats to study and relax to. AI-generated lo-fi hip hop featuring warm vinyl crackles, mellow jazz samples, and smooth, understated production.",
+    relatedGenres: ["hip-hop", "ambient", "jazz"],
+    featuredMoods: ["Chill", "Dreamy", "Relaxed"]
+  },
+  { 
+    id: "5", 
+    name: "Rock", 
+    slug: "rock",
+    coverUrl: "https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=400", 
+    color: "from-destructive/30 to-neon-purple/30", 
+    trackCount: 987,
+    description: "AI-powered rock that hits hard. From driving guitar riffs to thunderous drums, experience the raw energy of rock reimagined through artificial intelligence.",
+    relatedGenres: ["pop", "electronic", "classical"],
+    featuredMoods: ["Energetic", "Dark", "Happy"]
+  },
+  { 
+    id: "6", 
+    name: "Jazz", 
+    slug: "jazz",
+    coverUrl: "https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=400", 
+    color: "from-amber-500/30 to-neon-purple/30", 
+    trackCount: 654,
+    description: "Sophisticated jazz explorations created by AI. Complex harmonies, improvisational flair, and timeless grooves that honor the jazz tradition while pushing it forward.",
+    relatedGenres: ["lo-fi", "classical", "ambient"],
+    featuredMoods: ["Chill", "Romantic", "Dreamy"]
+  },
+  { 
+    id: "7", 
+    name: "Classical", 
+    slug: "classical",
+    coverUrl: "https://images.unsplash.com/photo-1507838153414-b4b713384a76?w=400", 
+    color: "from-neon-cyan/30 to-emerald-500/30", 
+    trackCount: 432,
+    description: "AI-composed classical music that rivals the masters. Orchestral arrangements, piano sonatas, and chamber pieces that showcase the artistic potential of artificial intelligence.",
+    relatedGenres: ["ambient", "jazz", "rock"],
+    featuredMoods: ["Dreamy", "Romantic", "Chill"]
+  },
+  { 
+    id: "8", 
+    name: "Ambient", 
+    slug: "ambient",
+    coverUrl: "https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=400", 
+    color: "from-neon-purple/30 to-neon-blue/30", 
+    trackCount: 876,
+    description: "Immersive soundscapes for focus and relaxation. AI-generated ambient music that creates atmospheric textures perfect for meditation, work, or unwinding.",
+    relatedGenres: ["electronic", "classical", "lo-fi"],
+    featuredMoods: ["Dreamy", "Chill", "Relaxed"]
+  },
 ];
 
 export const creators: Creator[] = [

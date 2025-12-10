@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { genres } from '@/data/mockData';
 import { cn } from '@/lib/utils';
@@ -13,18 +14,19 @@ const GenreGrid: React.FC = () => {
             <h2 className="font-display text-2xl sm:text-3xl font-bold">Browse by Genre</h2>
             <p className="text-muted-foreground mt-1">Explore AI music across all styles</p>
           </div>
-          <Button variant="ghost" className="text-primary hover:text-primary/80">
-            View All
+          <Button variant="ghost" className="text-primary hover:text-primary/80" asChild>
+            <Link to="/discover">View All</Link>
           </Button>
         </div>
 
         {/* Genres Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {genres.map((genre, index) => (
-            <div
+            <Link
+              to={`/genre/${genre.slug}`}
               key={genre.id}
               className={cn(
-                'group relative aspect-[4/3] rounded-2xl overflow-hidden cursor-pointer card-hover',
+                'group relative aspect-[4/3] rounded-2xl overflow-hidden cursor-pointer card-hover block',
               )}
               style={{ animationDelay: `${index * 0.05}s` }}
             >
@@ -61,7 +63,7 @@ const GenreGrid: React.FC = () => {
               <div className="absolute top-0 right-0 w-16 h-16 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                 <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary animate-pulse" />
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </div>
