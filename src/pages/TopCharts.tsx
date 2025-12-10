@@ -9,6 +9,7 @@ import SEOHead from '@/components/seo/SEOHead';
 import { BreadcrumbSchema } from '@/components/seo/StructuredData';
 import { useSunoTracks, SunoTrack } from '@/hooks/useSunoTracks';
 import { Track } from '@/data/mockData';
+import TrackImage from '@/components/ui/track-image';
 
 type TimeFilter = 'all' | 'monthly' | 'weekly';
 type RankBy = 'plays' | 'likes';
@@ -250,11 +251,10 @@ const TopCharts: React.FC = () => {
                     {/* Track Info */}
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="relative">
-                        <img
+                        <TrackImage
                           src={track.coverUrl}
                           alt={`${track.title} album cover`}
                           className="w-12 h-12 rounded object-cover flex-shrink-0"
-                          loading="lazy"
                         />
                         {index < 3 && (
                           <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gradient-primary flex items-center justify-center text-xs font-bold text-primary-foreground">

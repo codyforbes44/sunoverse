@@ -11,6 +11,7 @@ import { BreadcrumbSchema, ItemListSchema } from '@/components/seo/StructuredDat
 import { KEYWORDS } from '@/lib/seo';
 import { useSunoTracks, SunoTrack } from '@/hooks/useSunoTracks';
 import { Track } from '@/data/mockData';
+import TrackImage from '@/components/ui/track-image';
 
 const TRACKS_PER_PAGE = 20;
 
@@ -306,11 +307,10 @@ const Discover: React.FC = () => {
                       </span>
 
                       <div className="flex items-center gap-3 min-w-0">
-                        <img
+                        <TrackImage
                           src={track.coverUrl}
                           alt={`${track.title} album cover`}
                           className="w-10 h-10 rounded object-cover flex-shrink-0"
-                          loading="lazy"
                         />
                         <div className="min-w-0">
                           <p className={cn(
@@ -365,11 +365,10 @@ const Discover: React.FC = () => {
                       aria-label={`Play ${track.title} by ${track.artist}`}
                     >
                       <div className="relative aspect-square rounded-lg overflow-hidden mb-3">
-                        <img
+                        <TrackImage
                           src={track.coverUrl}
                           alt={`${track.title} album cover`}
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          loading="lazy"
                         />
                         <div className={cn(
                           'absolute inset-0 bg-background/60 flex items-center justify-center transition-opacity',

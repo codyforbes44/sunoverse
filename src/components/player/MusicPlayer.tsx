@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
 import ExpandedPlayer from './ExpandedPlayer';
+import TrackImage from '@/components/ui/track-image';
 
 const formatTime = (seconds: number): string => {
   const mins = Math.floor(seconds / 60);
@@ -69,7 +70,7 @@ const MusicPlayer: React.FC = () => {
               onClick={() => setIsExpanded(true)}
               className="relative group flex-shrink-0 active:scale-95 transition-transform"
             >
-              <img
+              <TrackImage
                 src={currentTrack.coverUrl}
                 alt={currentTrack.title}
                 className="w-12 h-12 rounded-lg object-cover shadow-lg"
@@ -109,7 +110,7 @@ const MusicPlayer: React.FC = () => {
             {/* Track Info */}
             <div className="flex items-center gap-3 min-w-0 w-[30%]">
               <div className="relative group flex-shrink-0">
-                <img
+                <TrackImage
                   src={currentTrack.coverUrl}
                   alt={currentTrack.title}
                   className="w-14 h-14 rounded-lg object-cover shadow-lg"
