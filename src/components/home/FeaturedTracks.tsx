@@ -1,12 +1,13 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, Pause, Heart, MoreHorizontal, Music } from 'lucide-react';
+import { Play, Pause, Heart, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { tracks as mockTracks } from '@/data/mockData';
 import { useSunoTracks, SunoTrack } from '@/hooks/useSunoTracks';
 import { usePlayer } from '@/contexts/PlayerContext';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
+import TrackImage from '@/components/ui/track-image';
 
 const formatPlays = (plays: number): string => {
   if (plays >= 1000000) {
@@ -101,17 +102,11 @@ const FeaturedTracks: React.FC = () => {
               >
                 {/* Cover Art */}
                 <div className="relative aspect-square rounded-lg overflow-hidden mb-4">
-                  {track.coverUrl ? (
-                    <img
-                      src={track.coverUrl}
-                      alt={track.title}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                      <Music className="w-12 h-12 text-primary/50" />
-                    </div>
-                  )}
+                  <TrackImage
+                    src={track.coverUrl}
+                    alt={track.title}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
                   
                   {/* Play Button Overlay */}
                   <div className={cn(

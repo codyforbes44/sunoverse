@@ -24,6 +24,7 @@ import {
   DrawerContent,
   DrawerHeader,
 } from '@/components/ui/drawer';
+import TrackImage from '@/components/ui/track-image';
 
 interface ExpandedPlayerProps {
   open: boolean;
@@ -93,7 +94,7 @@ const ExpandedPlayer: React.FC<ExpandedPlayerProps> = ({ open, onClose }) => {
           {/* Album Art */}
           <div className="flex-1 flex items-center justify-center py-6">
             <div className="relative w-full max-w-[320px] aspect-square">
-              <img
+              <TrackImage
                 src={currentTrack.coverUrl}
                 alt={currentTrack.title}
                 className="w-full h-full object-cover rounded-2xl shadow-2xl"
