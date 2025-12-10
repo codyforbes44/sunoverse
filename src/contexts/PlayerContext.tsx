@@ -21,6 +21,7 @@ interface PlayerContextType {
   addToQueue: (track: Track) => void;
   removeFromQueue: (trackId: string) => void;
   clearQueue: () => void;
+  setQueue: (tracks: Track[]) => void;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
@@ -177,6 +178,10 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setQueue([]);
   }, []);
 
+  const setQueueTracks = useCallback((tracks: Track[]) => {
+    setQueue(tracks);
+  }, []);
+
   return (
     <PlayerContext.Provider
       value={{
@@ -199,6 +204,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         addToQueue,
         removeFromQueue,
         clearQueue,
+        setQueue: setQueueTracks,
       }}
     >
       {children}
