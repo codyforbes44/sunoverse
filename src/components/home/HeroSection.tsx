@@ -12,10 +12,10 @@ const HeroSection: React.FC = () => {
     <section className="relative min-h-[70vh] flex items-center overflow-hidden">
       {/* Background Effects */}
       <div className="absolute inset-0 bg-gradient-hero" />
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-neon-purple/20 rounded-full blur-[100px] animate-pulse-glow" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-neon-cyan/20 rounded-full blur-[100px] animate-pulse-glow" style={{ animationDelay: '1s' }} />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-neon-magenta/10 rounded-full blur-[120px]" />
+      <div className="absolute inset-0 opacity-20">
+        <div className="absolute top-1/4 left-1/6 w-96 h-96 bg-neon-purple/20 rounded-full blur-[100px] animate-pulse-glow" />
+        <div className="absolute bottom-1/4 right-1/6 w-96 h-96 bg-neon-cyan/20 rounded-full blur-[100px] animate-pulse-glow" style={{ animationDelay: '1s' }} />
+        <div className="absolute top-3/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-neon-magenta/10 rounded-full blur-[120px]" />
       </div>
 
       {/* Audio Waveform Animation */}
@@ -44,8 +44,16 @@ const HeroSection: React.FC = () => {
           {/* Main Title */}
           <h1 className="font-display text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold mb-6 animate-slide-up">
             <span className="text-foreground">Discover the Future of </span>
-            <span className="bg-gradient-primary bg-clip-text text-transparent text-glow-cyan">
-              Music
+            <span className="relative inline-block">
+              <span className="bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
+                Music
+              </span>
+              <span 
+                className="absolute inset-0 bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent blur-lg opacity-60 -z-10"
+                aria-hidden="true"
+              >
+                Music
+              </span>
             </span>
           </h1>
 
