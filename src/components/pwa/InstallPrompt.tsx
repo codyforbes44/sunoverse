@@ -2,9 +2,11 @@ import { Download, X, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePWA } from '@/hooks/usePWA';
 import { useState, useEffect } from 'react';
+import { usePlayer } from '@/contexts/PlayerContext';
 
 export const InstallPrompt = () => {
   const { canInstall, promptInstall, isInstalled } = usePWA();
+  const { currentTrack } = usePlayer();
   const [dismissed, setDismissed] = useState(false);
   const [showBanner, setShowBanner] = useState(false);
 
@@ -40,10 +42,18 @@ export const InstallPrompt = () => {
   }
 
   return (
-    <div className="fixed bottom-20 left-4 right-4 md:left-auto md:right-4 md:w-96 z-50 animate-in slide-in-from-bottom-4 duration-300">
-      <div className="bg-card border border-border rounded-xl p-4 shadow-2xl">
+    <div 
+      className="fixed left-4 right-4 md:left-auto md:right-4 md:w-96 z-[55] animate-in slide-in-from-bottom-4 duration-300"
+      style={{ 
+        // Position above bottom nav + player on mobile, just above player on desktop
+        bottom: currentTrack 
+          ? 'calc(144px + env(safe-area-inset-bottom))' 
+          : 'calc(80px + env(safe-area-inset-bottom))',
+      }}
+    >
+      <div className="bg-card border border-border/50 rounded-xl p-4 shadow-2xl backdrop-blur-xl">
         <div className="flex items-start gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-primary flex items-center justify-center flex-shrink-0">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0">
             <Smartphone className="w-6 h-6 text-primary-foreground" />
           </div>
           
@@ -52,17 +62,17 @@ export const InstallPrompt = () => {
               Install SunoVerse
             </h3>
             <p className="text-xs text-muted-foreground mb-3">
-              Add to your home screen for the best experience with offline playback
+              Add to your home screen for offline playback
             </p>
             
             <div className="flex gap-2">
               <Button
                 size="sm"
                 onClick={handleInstall}
-                className="bg-gradient-primary hover:opacity-90 text-xs"
+                className="bg-gradient-to-r from-primary to-accent hover:opacity-90 text-xs"
               >
                 <Download className="w-3 h-3 mr-1.5" />
-                Install App
+                Install
               </Button>
               <Button
                 size="sm"
