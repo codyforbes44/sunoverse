@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Home, Compass, Library, Radio, Sparkles } from 'lucide-react';
+import { Home, Compass, TrendingUp, Radio, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePlayer } from '@/contexts/PlayerContext';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { GenerateTrackDialog } from '@/components/generate/GenerateTrackDialog';
 const navItems = [
   { path: '/', icon: Home, label: 'Home' },
   { path: '/discover', icon: Compass, label: 'Discover' },
-  { path: '/library', icon: Library, label: 'Library' },
+  { path: '/charts', icon: TrendingUp, label: 'Charts' },
   { path: '/mood-radio', icon: Radio, label: 'Radio' },
 ];
 
