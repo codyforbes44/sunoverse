@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Music2, Mail, Lock, User, Loader2 } from 'lucide-react';
 import { z } from 'zod';
+import SEOHead from '@/components/seo/SEOHead';
 
 const emailSchema = z.string().trim().email({ message: 'Invalid email address' }).max(255);
 const passwordSchema = z.string().min(6, { message: 'Password must be at least 6 characters' }).max(100);
@@ -23,10 +24,6 @@ const Auth = () => {
   const { signIn, signUp, signInWithGoogle, user, loading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-
-  useEffect(() => {
-    document.title = isLogin ? 'Sign In - SunoVerse' : 'Sign Up - SunoVerse';
-  }, [isLogin]);
 
   useEffect(() => {
     if (!loading && user) {
@@ -138,6 +135,12 @@ const Auth = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
+        <SEOHead
+          title={isLogin ? 'Sign In' : 'Sign Up'}
+          description="Sign in or create an account to access your SunoVerse music library, playlists, and favorites."
+          url="/auth"
+          noindex={true}
+        />
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
@@ -145,18 +148,25 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <SEOHead
+        title={isLogin ? 'Sign In' : 'Create Account'}
+        description="Sign in or create an account to access your SunoVerse music library, playlists, and favorites."
+        url="/auth"
+        noindex={true}
+      />
+      
       {/* Background effects */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+      <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
         <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/20 rounded-full blur-3xl animate-pulse-glow" />
         <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/20 rounded-full blur-3xl animate-pulse-glow" style={{ animationDelay: '1s' }} />
       </div>
 
-      <div className="w-full max-w-md relative z-10">
+      <main className="w-full max-w-md relative z-10">
         {/* Logo */}
-        <div className="text-center mb-8">
+        <header className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-4">
             <div className="p-2 rounded-xl bg-primary/20 border border-primary/30">
-              <Music2 className="w-8 h-8 text-primary" />
+              <Music2 className="w-8 h-8 text-primary" aria-hidden="true" />
             </div>
             <span className="text-2xl font-bold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
               SunoVerse
@@ -168,7 +178,7 @@ const Auth = () => {
           <p className="text-muted-foreground mt-2">
             {isLogin ? 'Sign in to continue your journey' : 'Join the AI music revolution'}
           </p>
-        </div>
+        </header>
 
         {/* Auth card */}
         <div className="glass-card p-8 rounded-2xl border border-border/50">
@@ -177,7 +187,7 @@ const Auth = () => {
               <div className="space-y-2">
                 <Label htmlFor="displayName">Display Name</Label>
                 <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                   <Input
                     id="displayName"
                     type="text"
@@ -185,10 +195,11 @@ const Auth = () => {
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     className="pl-10 bg-background/50 border-border/50"
+                    autoComplete="name"
                   />
                 </div>
                 {errors.displayName && (
-                  <p className="text-sm text-destructive">{errors.displayName}</p>
+                  <p className="text-sm text-destructive" role="alert">{errors.displayName}</p>
                 )}
               </div>
             )}
@@ -196,7 +207,7 @@ const Auth = () => {
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                 <Input
                   id="email"
                   type="email"
@@ -205,17 +216,18 @@ const Auth = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   className="pl-10 bg-background/50 border-border/50"
                   required
+                  autoComplete="email"
                 />
               </div>
               {errors.email && (
-                <p className="text-sm text-destructive">{errors.email}</p>
+                <p className="text-sm text-destructive" role="alert">{errors.email}</p>
               )}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                 <Input
                   id="password"
                   type="password"
@@ -224,10 +236,11 @@ const Auth = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   className="pl-10 bg-background/50 border-border/50"
                   required
+                  autoComplete={isLogin ? 'current-password' : 'new-password'}
                 />
               </div>
               {errors.password && (
-                <p className="text-sm text-destructive">{errors.password}</p>
+                <p className="text-sm text-destructive" role="alert">{errors.password}</p>
               )}
             </div>
 
@@ -262,7 +275,7 @@ const Auth = () => {
             onClick={handleGoogleSignIn}
             disabled={isLoading}
           >
-            <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
+            <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 fill="currentColor"
                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -294,7 +307,7 @@ const Auth = () => {
             </button>
           </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

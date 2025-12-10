@@ -1,3 +1,15 @@
+# SunoVerse Robots.txt
+
+# Allow all crawlers
+User-agent: *
+Allow: /
+
+# Disallow private/auth pages
+Disallow: /auth
+Disallow: /profile
+Disallow: /library
+
+# Allow specific crawlers for better indexing
 User-agent: Googlebot
 Allow: /
 
@@ -10,5 +22,15 @@ Allow: /
 User-agent: facebookexternalhit
 Allow: /
 
-User-agent: *
+User-agent: LinkedInBot
 Allow: /
+
+User-agent: Slackbot
+Allow: /
+
+# Sitemap location
+Sitemap: https://sunoverse.app/sitemap.xml
+
+# Crawl-delay for polite crawling
+User-agent: *
+Crawl-delay: 1

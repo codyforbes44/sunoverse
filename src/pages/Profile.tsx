@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import MainLayout from '@/components/layout/MainLayout';
@@ -8,8 +8,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
-import { User, Camera, Loader2, Settings, Music, Heart, Clock, Users } from 'lucide-react';
+import { Camera, Loader2, Settings, Music, Heart, Users } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import SEOHead from '@/components/seo/SEOHead';
 
 const Profile = () => {
   const { user, profile, loading, updateProfile } = useAuth();
@@ -30,10 +31,6 @@ const Profile = () => {
     following: 0,
     followers: 0,
   });
-
-  useEffect(() => {
-    document.title = 'Profile - SunoVerse';
-  }, []);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -97,6 +94,12 @@ const Profile = () => {
   if (loading) {
     return (
       <MainLayout>
+        <SEOHead
+          title="Profile"
+          description="Manage your SunoVerse profile and settings."
+          url="/profile"
+          noindex={true}
+        />
         <div className="flex items-center justify-center min-h-[60vh]">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
@@ -110,11 +113,20 @@ const Profile = () => {
     .join('')
     .toUpperCase() || user?.email?.[0].toUpperCase() || 'U';
 
+  const displayName = profile?.display_name || 'Anonymous User';
+  const pageTitle = `${displayName}'s Profile`;
+
   return (
     <MainLayout>
+      <SEOHead
+        title={pageTitle}
+        description={`View ${displayName}'s profile on SunoVerse. See their playlists, favorites, and music activity.`}
+        url="/profile"
+        noindex={true}
+      />
       <div className="max-w-4xl mx-auto space-y-8">
         {/* Profile Header */}
-        <div className="relative">
+        <header className="relative">
           {/* Banner */}
           <div className="h-48 bg-gradient-to-r from-primary/30 via-accent/20 to-primary/30 rounded-2xl" />
           
@@ -122,12 +134,15 @@ const Profile = () => {
           <div className="absolute -bottom-16 left-8 flex items-end gap-6">
             <div className="relative">
               <Avatar className="w-32 h-32 border-4 border-background shadow-xl">
-                <AvatarImage src={profile?.avatar_url || undefined} />
+                <AvatarImage src={profile?.avatar_url || undefined} alt={displayName} />
                 <AvatarFallback className="text-2xl bg-primary/20 text-primary">
                   {initials}
                 </AvatarFallback>
               </Avatar>
-              <button className="absolute bottom-2 right-2 p-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+              <button 
+                className="absolute bottom-2 right-2 p-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                aria-label="Change profile picture"
+              >
                 <Camera className="w-4 h-4" />
               </button>
             </div>
@@ -140,44 +155,47 @@ const Profile = () => {
               onClick={() => setIsEditing(!isEditing)}
               className="border-border/50"
             >
-              <Settings className="w-4 h-4 mr-2" />
+              <Settings className="w-4 h-4 mr-2" aria-hidden="true" />
               {isEditing ? 'Cancel' : 'Edit Profile'}
             </Button>
           </div>
-        </div>
+        </header>
 
         {/* Profile Content */}
-        <div className="pt-20 space-y-8">
+        <main className="pt-20 space-y-8">
           {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="glass-card p-4 rounded-xl text-center">
-              <Music className="w-5 h-5 mx-auto mb-2 text-primary" />
-              <p className="text-2xl font-bold">{stats.playlists}</p>
-              <p className="text-sm text-muted-foreground">Playlists</p>
+          <section aria-labelledby="stats-heading">
+            <h2 id="stats-heading" className="sr-only">Profile Statistics</h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <article className="glass-card p-4 rounded-xl text-center">
+                <Music className="w-5 h-5 mx-auto mb-2 text-primary" aria-hidden="true" />
+                <p className="text-2xl font-bold">{stats.playlists}</p>
+                <p className="text-sm text-muted-foreground">Playlists</p>
+              </article>
+              <article className="glass-card p-4 rounded-xl text-center">
+                <Heart className="w-5 h-5 mx-auto mb-2 text-pink-500" aria-hidden="true" />
+                <p className="text-2xl font-bold">{stats.favorites}</p>
+                <p className="text-sm text-muted-foreground">Favorites</p>
+              </article>
+              <article className="glass-card p-4 rounded-xl text-center">
+                <Users className="w-5 h-5 mx-auto mb-2 text-accent" aria-hidden="true" />
+                <p className="text-2xl font-bold">{stats.following}</p>
+                <p className="text-sm text-muted-foreground">Following</p>
+              </article>
+              <article className="glass-card p-4 rounded-xl text-center">
+                <Users className="w-5 h-5 mx-auto mb-2 text-accent" aria-hidden="true" />
+                <p className="text-2xl font-bold">{stats.followers}</p>
+                <p className="text-sm text-muted-foreground">Followers</p>
+              </article>
             </div>
-            <div className="glass-card p-4 rounded-xl text-center">
-              <Heart className="w-5 h-5 mx-auto mb-2 text-pink-500" />
-              <p className="text-2xl font-bold">{stats.favorites}</p>
-              <p className="text-sm text-muted-foreground">Favorites</p>
-            </div>
-            <div className="glass-card p-4 rounded-xl text-center">
-              <Users className="w-5 h-5 mx-auto mb-2 text-accent" />
-              <p className="text-2xl font-bold">{stats.following}</p>
-              <p className="text-sm text-muted-foreground">Following</p>
-            </div>
-            <div className="glass-card p-4 rounded-xl text-center">
-              <Users className="w-5 h-5 mx-auto mb-2 text-accent" />
-              <p className="text-2xl font-bold">{stats.followers}</p>
-              <p className="text-sm text-muted-foreground">Followers</p>
-            </div>
-          </div>
+          </section>
 
           {/* Edit Form / Display */}
           {isEditing ? (
-            <div className="glass-card p-6 rounded-xl space-y-6">
-              <h2 className="text-xl font-semibold">Edit Profile</h2>
+            <section className="glass-card p-6 rounded-xl space-y-6" aria-labelledby="edit-heading">
+              <h2 id="edit-heading" className="text-xl font-semibold">Edit Profile</h2>
               
-              <div className="space-y-4">
+              <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
                 <div className="space-y-2">
                   <Label htmlFor="display_name">Display Name</Label>
                   <Input
@@ -211,22 +229,22 @@ const Profile = () => {
                     rows={4}
                   />
                 </div>
-              </div>
-              
-              <div className="flex gap-3">
-                <Button onClick={handleSave} disabled={isSaving}>
-                  {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                  Save Changes
-                </Button>
-                <Button variant="outline" onClick={() => setIsEditing(false)}>
-                  Cancel
-                </Button>
-              </div>
-            </div>
+                
+                <div className="flex gap-3">
+                  <Button type="submit" disabled={isSaving}>
+                    {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                    Save Changes
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            </section>
           ) : (
-            <div className="glass-card p-6 rounded-xl space-y-4">
+            <section className="glass-card p-6 rounded-xl space-y-4" aria-labelledby="profile-info-heading">
               <div>
-                <h1 className="text-2xl font-bold">{profile?.display_name || 'Anonymous User'}</h1>
+                <h1 id="profile-info-heading" className="text-2xl font-bold">{displayName}</h1>
                 {profile?.username && (
                   <p className="text-muted-foreground">@{profile.username}</p>
                 )}
@@ -242,9 +260,9 @@ const Profile = () => {
                   year: 'numeric' 
                 })}
               </p>
-            </div>
+            </section>
           )}
-        </div>
+        </main>
       </div>
     </MainLayout>
   );

@@ -2,6 +2,8 @@ import { Download, Smartphone, Music2, WifiOff, Bell, CheckCircle } from 'lucide
 import { Button } from '@/components/ui/button';
 import { usePWA } from '@/hooks/usePWA';
 import { Link } from 'react-router-dom';
+import SEOHead from '@/components/seo/SEOHead';
+import { BreadcrumbSchema } from '@/components/seo/StructuredData';
 
 const Install = () => {
   const { canInstall, promptInstall, isInstalled, isOnline } = usePWA();
@@ -35,11 +37,23 @@ const Install = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container max-w-4xl mx-auto px-4 py-16">
+      <SEOHead
+        title="Install SunoVerse App | PWA Download"
+        description="Install SunoVerse on your device for the best AI music streaming experience. Enjoy offline playback, push notifications, and instant access from your home screen."
+        image="/og/og-install.png"
+        url="/install"
+        keywords={['install app', 'PWA', 'music app', 'offline music', 'mobile app']}
+      />
+      <BreadcrumbSchema items={[
+        { name: 'Home', url: '/' },
+        { name: 'Install App', url: '/install' },
+      ]} />
+      
+      <main className="container max-w-4xl mx-auto px-4 py-16">
         {/* Hero Section */}
-        <div className="text-center mb-16">
+        <header className="text-center mb-16">
           <div className="w-24 h-24 mx-auto mb-8 rounded-3xl bg-gradient-primary flex items-center justify-center shadow-lg shadow-primary/30">
-            <Music2 className="w-12 h-12 text-primary-foreground" />
+            <Music2 className="w-12 h-12 text-primary-foreground" aria-hidden="true" />
           </div>
           
           <h1 className="font-display text-4xl md:text-5xl font-bold mb-4 text-glow-cyan">
@@ -49,13 +63,13 @@ const Install = () => {
             Get the full SunoVerse experience on your device. 
             Install our app for faster access and exclusive features.
           </p>
-        </div>
+        </header>
 
         {/* Status */}
         {isInstalled && (
-          <div className="mb-12 p-6 rounded-2xl bg-green-500/10 border border-green-500/30 text-center">
-            <CheckCircle className="w-12 h-12 text-green-400 mx-auto mb-4" />
-            <h2 className="font-display text-xl font-semibold text-green-400 mb-2">
+          <section className="mb-12 p-6 rounded-2xl bg-green-500/10 border border-green-500/30 text-center" aria-labelledby="installed-status">
+            <CheckCircle className="w-12 h-12 text-green-400 mx-auto mb-4" aria-hidden="true" />
+            <h2 id="installed-status" className="font-display text-xl font-semibold text-green-400 mb-2">
               App Installed!
             </h2>
             <p className="text-muted-foreground mb-4">
@@ -66,39 +80,43 @@ const Install = () => {
                 Return to App
               </Button>
             </Link>
-          </div>
+          </section>
         )}
 
         {/* Features Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
-          {features.map((feature, index) => (
-            <div 
-              key={index}
-              className="p-6 rounded-2xl bg-card border border-border card-hover"
-            >
-              <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-4">
-                <feature.icon className="w-6 h-6 text-primary" />
-              </div>
-              <h3 className="font-display text-lg font-semibold mb-2">
-                {feature.title}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {feature.description}
-              </p>
-            </div>
-          ))}
-        </div>
+        <section aria-labelledby="features-heading" className="mb-12">
+          <h2 id="features-heading" className="sr-only">App Features</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {features.map((feature, index) => (
+              <article 
+                key={index}
+                className="p-6 rounded-2xl bg-card border border-border card-hover"
+              >
+                <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-4">
+                  <feature.icon className="w-6 h-6 text-primary" aria-hidden="true" />
+                </div>
+                <h3 className="font-display text-lg font-semibold mb-2">
+                  {feature.title}
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  {feature.description}
+                </p>
+              </article>
+            ))}
+          </div>
+        </section>
 
         {/* Install Button */}
         {!isInstalled && (
-          <div className="text-center">
+          <section className="text-center" aria-labelledby="install-heading">
+            <h2 id="install-heading" className="sr-only">Install Instructions</h2>
             {canInstall ? (
               <Button
                 size="lg"
                 onClick={handleInstall}
                 className="bg-gradient-primary hover:opacity-90 text-lg px-8 py-6"
               >
-                <Download className="w-5 h-5 mr-2" />
+                <Download className="w-5 h-5 mr-2" aria-hidden="true" />
                 Install SunoVerse
               </Button>
             ) : (
@@ -122,24 +140,24 @@ const Install = () => {
                 </div>
               </div>
             )}
-          </div>
+          </section>
         )}
 
         {/* Online Status */}
-        <div className="mt-12 text-center text-sm text-muted-foreground">
+        <footer className="mt-12 text-center text-sm text-muted-foreground">
           {isOnline ? (
             <span className="inline-flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-green-500" />
+              <span className="w-2 h-2 rounded-full bg-green-500" aria-hidden="true" />
               You're online
             </span>
           ) : (
             <span className="inline-flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-yellow-500" />
+              <span className="w-2 h-2 rounded-full bg-yellow-500" aria-hidden="true" />
               You're offline - cached content available
             </span>
           )}
-        </div>
-      </div>
+        </footer>
+      </main>
     </div>
   );
 };
