@@ -18,6 +18,16 @@ export const KEYWORDS = {
   library: ['music library', 'playlists', 'favorites', 'saved music', 'personal collection'],
   creator: ['AI music creator', 'music artist', 'Suno creator', 'AI musician', 'music producer'],
   track: ['AI song', 'AI track', 'generated music', 'Suno song', 'AI composition'],
+  genres: {
+    electronic: ['electronic music', 'EDM', 'synth music', 'AI electronic', 'digital music', 'synthesizer'],
+    'hip-hop': ['hip hop music', 'rap', 'beats', 'AI hip hop', 'urban music', 'trap'],
+    pop: ['pop music', 'popular music', 'AI pop', 'catchy music', 'mainstream music'],
+    'lo-fi': ['lo-fi music', 'lofi hip hop', 'chill beats', 'study music', 'relaxing beats'],
+    rock: ['rock music', 'guitar music', 'AI rock', 'alternative rock', 'indie rock'],
+    jazz: ['jazz music', 'smooth jazz', 'AI jazz', 'jazz fusion', 'contemporary jazz'],
+    classical: ['classical music', 'orchestral music', 'AI classical', 'piano music', 'symphony'],
+    ambient: ['ambient music', 'atmospheric music', 'meditation music', 'soundscapes', 'relaxation music'],
+  },
 };
 
 export const getPageTitle = (title?: string): string => {
