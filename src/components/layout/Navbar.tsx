@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
+import { GenerateTrackDialog } from '@/components/generate/GenerateTrackDialog';
 
 const Navbar: React.FC = () => {
   const location = useLocation();
@@ -88,6 +89,11 @@ const Navbar: React.FC = () => {
 
           {/* Right Actions */}
           <div className="flex items-center gap-2">
+            {/* Generate Track Button */}
+            <div className="hidden sm:block">
+              <GenerateTrackDialog />
+            </div>
+
             {/* Mobile Search Toggle */}
             <Button
               variant="ghost"

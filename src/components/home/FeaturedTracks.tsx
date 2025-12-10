@@ -1,10 +1,12 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, Pause, Heart, MoreHorizontal } from 'lucide-react';
+import { Play, Pause, Heart, MoreHorizontal, Music } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { tracks } from '@/data/mockData';
+import { tracks as mockTracks } from '@/data/mockData';
+import { useSunoTracks, SunoTrack } from '@/hooks/useSunoTracks';
 import { usePlayer } from '@/contexts/PlayerContext';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const formatPlays = (plays: number): string => {
   if (plays >= 1000000) {
@@ -16,9 +18,57 @@ const formatPlays = (plays: number): string => {
   return plays.toString();
 };
 
+// Convert SunoTrack to player-compatible format
+const sunoToPlayerTrack = (track: SunoTrack) => ({
+  id: track.id,
+  title: track.title,
+  artist: track.creator_name || 'Suno AI',
+  artistId: 'suno-ai',
+  coverUrl: track.image_url || '/placeholder.svg',
+  audioUrl: track.audio_url || track.stream_url || '',
+  duration: track.duration || 180,
+  genre: track.tags?.[0] || 'AI Generated',
+  mood: track.style || 'Creative',
+  plays: track.plays,
+  likes: track.likes,
+  isAI: true,
+  createdAt: track.created_at,
+});
+
 const FeaturedTracks: React.FC = () => {
   const navigate = useNavigate();
   const { currentTrack, isPlaying, playTrack } = usePlayer();
+  const { tracks: sunoTracks, isLoading } = useSunoTracks();
+
+  // Combine Suno tracks with mock tracks (Suno first)
+  const displayTracks = [
+    ...sunoTracks.map(sunoToPlayerTrack),
+    ...mockTracks.slice(0, Math.max(0, 8 - sunoTracks.length)),
+  ].slice(0, 8);
+
+  if (isLoading) {
+    return (
+      <section className="py-16">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold">Trending Now</h2>
+              <p className="text-muted-foreground mt-1">The hottest AI-generated tracks this week</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="bg-gradient-card rounded-xl p-4 border border-border/30">
+                <Skeleton className="aspect-square rounded-lg mb-4" />
+                <Skeleton className="h-5 w-3/4 mb-2" />
+                <Skeleton className="h-4 w-1/2" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="py-16">
@@ -36,7 +86,7 @@ const FeaturedTracks: React.FC = () => {
 
         {/* Tracks Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {tracks.slice(0, 8).map((track, index) => {
+          {displayTracks.map((track, index) => {
             const isCurrentTrack = currentTrack?.id === track.id;
             const isTrackPlaying = isCurrentTrack && isPlaying;
 
@@ -51,11 +101,17 @@ const FeaturedTracks: React.FC = () => {
               >
                 {/* Cover Art */}
                 <div className="relative aspect-square rounded-lg overflow-hidden mb-4">
-                  <img
-                    src={track.coverUrl}
-                    alt={track.title}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
+                  {track.coverUrl ? (
+                    <img
+                      src={track.coverUrl}
+                      alt={track.title}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
+                      <Music className="w-12 h-12 text-primary/50" />
+                    </div>
+                  )}
                   
                   {/* Play Button Overlay */}
                   <div className={cn(
@@ -65,7 +121,10 @@ const FeaturedTracks: React.FC = () => {
                     <Button
                       size="icon"
                       className="w-12 h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 hover:scale-110 transition-transform shadow-lg"
-                      onClick={() => playTrack(track)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        playTrack(track);
+                      }}
                     >
                       {isTrackPlaying ? (
                         <Pause className="w-5 h-5" />
