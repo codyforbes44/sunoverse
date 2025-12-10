@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { Search, Filter, Grid, List, Loader2 } from 'lucide-react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,8 @@ import { BreadcrumbSchema, ItemListSchema } from '@/components/seo/StructuredDat
 import { KEYWORDS } from '@/lib/seo';
 import { useSunoTracks, SunoTrack } from '@/hooks/useSunoTracks';
 import { Track } from '@/data/mockData';
+
+const TRACKS_PER_PAGE = 20;
 
 const formatDuration = (seconds: number): string => {
   const mins = Math.floor(seconds / 60);
@@ -62,6 +64,9 @@ const Discover: React.FC = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(TRACKS_PER_PAGE);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
 
   // Transform all tracks
   const tracks = useMemo(() => sunoTracks.map(transformToTrack), [sunoTracks]);
@@ -78,6 +83,48 @@ const Discover: React.FC = () => {
       return matchesGenre && matchesSearch;
     });
   }, [tracks, selectedGenre, searchQuery]);
+
+  // Reset visible count when filters change
+  useEffect(() => {
+    setVisibleCount(TRACKS_PER_PAGE);
+  }, [selectedGenre, searchQuery]);
+
+  // Visible tracks based on infinite scroll
+  const visibleTracks = useMemo(() => {
+    return filteredTracks.slice(0, visibleCount);
+  }, [filteredTracks, visibleCount]);
+
+  const hasMoreTracks = visibleCount < filteredTracks.length;
+
+  // Load more tracks
+  const loadMoreTracks = useCallback(() => {
+    if (isLoadingMore || !hasMoreTracks) return;
+    
+    setIsLoadingMore(true);
+    // Simulate a small delay for smooth UX
+    setTimeout(() => {
+      setVisibleCount(prev => Math.min(prev + TRACKS_PER_PAGE, filteredTracks.length));
+      setIsLoadingMore(false);
+    }, 300);
+  }, [isLoadingMore, hasMoreTracks, filteredTracks.length]);
+
+  // Intersection Observer for infinite scroll
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMoreTracks && !isLoadingMore) {
+          loadMoreTracks();
+        }
+      },
+      { threshold: 0.1, rootMargin: '100px' }
+    );
+
+    if (loadMoreRef.current) {
+      observer.observe(loadMoreRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, [hasMoreTracks, isLoadingMore, loadMoreTracks]);
 
   const featuredTracks = filteredTracks.slice(0, 20).map((track, index) => ({
     name: track.title,
@@ -214,6 +261,11 @@ const Discover: React.FC = () => {
         {/* Tracks List */}
         {!isLoading && !error && filteredTracks.length > 0 && (
           <main>
+            {/* Track count indicator */}
+            <div className="flex justify-between items-center mb-4 text-sm text-muted-foreground">
+              <span>Showing {visibleTracks.length} of {filteredTracks.length} tracks</span>
+            </div>
+
             {viewMode === 'list' ? (
               <div className="bg-gradient-card rounded-xl border border-border/30 overflow-hidden">
                 {/* Header */}
@@ -226,7 +278,7 @@ const Discover: React.FC = () => {
                 </div>
 
                 {/* Track Rows */}
-                {filteredTracks.map((track, index) => {
+                {visibleTracks.map((track, index) => {
                   const isCurrentTrack = currentTrack?.id === track.id;
                   const isTrackPlaying = isCurrentTrack && isPlaying;
 
@@ -299,7 +351,7 @@ const Discover: React.FC = () => {
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                {filteredTracks.map((track) => {
+                {visibleTracks.map((track) => {
                   const isCurrentTrack = currentTrack?.id === track.id;
                   const isTrackPlaying = isCurrentTrack && isPlaying;
 
@@ -335,6 +387,19 @@ const Discover: React.FC = () => {
                 })}
               </div>
             )}
+
+            {/* Infinite Scroll Trigger */}
+            <div ref={loadMoreRef} className="py-8 flex justify-center">
+              {isLoadingMore && (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Loading more tracks...</span>
+                </div>
+              )}
+              {!hasMoreTracks && filteredTracks.length > TRACKS_PER_PAGE && (
+                <p className="text-muted-foreground text-sm">You've reached the end</p>
+              )}
+            </div>
           </main>
         )}
       </div>
