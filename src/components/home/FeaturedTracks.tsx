@@ -1,0 +1,129 @@
+import React from 'react';
+import { Play, Pause, Heart, MoreHorizontal } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { tracks } from '@/data/mockData';
+import { usePlayer } from '@/contexts/PlayerContext';
+import { cn } from '@/lib/utils';
+
+const formatPlays = (plays: number): string => {
+  if (plays >= 1000000) {
+    return `${(plays / 1000000).toFixed(1)}M`;
+  }
+  if (plays >= 1000) {
+    return `${(plays / 1000).toFixed(0)}K`;
+  }
+  return plays.toString();
+};
+
+const FeaturedTracks: React.FC = () => {
+  const { currentTrack, isPlaying, playTrack } = usePlayer();
+
+  return (
+    <section className="py-16">
+      <div className="container mx-auto px-4">
+        {/* Section Header */}
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold">Trending Now</h2>
+            <p className="text-muted-foreground mt-1">The hottest AI-generated tracks this week</p>
+          </div>
+          <Button variant="ghost" className="text-primary hover:text-primary/80">
+            View All
+          </Button>
+        </div>
+
+        {/* Tracks Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {tracks.slice(0, 8).map((track, index) => {
+            const isCurrentTrack = currentTrack?.id === track.id;
+            const isTrackPlaying = isCurrentTrack && isPlaying;
+
+            return (
+              <div
+                key={track.id}
+                className={cn(
+                  'group relative bg-gradient-card rounded-xl p-4 border border-border/30 card-hover cursor-pointer',
+                  isCurrentTrack && 'border-primary/50'
+                )}
+                style={{ animationDelay: `${index * 0.1}s` }}
+              >
+                {/* Cover Art */}
+                <div className="relative aspect-square rounded-lg overflow-hidden mb-4">
+                  <img
+                    src={track.coverUrl}
+                    alt={track.title}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  
+                  {/* Play Button Overlay */}
+                  <div className={cn(
+                    'absolute inset-0 bg-background/60 flex items-center justify-center transition-opacity duration-300',
+                    isTrackPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                  )}>
+                    <Button
+                      size="icon"
+                      className="w-12 h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 hover:scale-110 transition-transform shadow-lg"
+                      onClick={() => playTrack(track)}
+                    >
+                      {isTrackPlaying ? (
+                        <Pause className="w-5 h-5" />
+                      ) : (
+                        <Play className="w-5 h-5 ml-0.5" />
+                      )}
+                    </Button>
+                  </div>
+
+                  {/* AI Badge */}
+                  {track.isAI && (
+                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-primary/90 text-primary-foreground text-xs font-medium">
+                      AI
+                    </div>
+                  )}
+
+                  {/* Playing Indicator */}
+                  {isTrackPlaying && (
+                    <div className="absolute bottom-2 left-2 flex items-center gap-0.5">
+                      {[1, 2, 3].map((i) => (
+                        <div
+                          key={i}
+                          className="w-1 bg-primary rounded-full animate-audio-wave"
+                          style={{
+                            height: '12px',
+                            animationDelay: `${i * 0.15}s`,
+                          }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Track Info */}
+                <div className="space-y-1">
+                  <h3 className="font-semibold truncate text-foreground group-hover:text-primary transition-colors">
+                    {track.title}
+                  </h3>
+                  <p className="text-sm text-muted-foreground truncate">{track.artist}</p>
+                  <div className="flex items-center justify-between pt-2">
+                    <span className="text-xs text-muted-foreground">
+                      {formatPlays(track.plays)} plays
+                    </span>
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon" className="w-7 h-7 text-muted-foreground hover:text-accent">
+                        <Heart className="w-4 h-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="w-7 h-7 text-muted-foreground hover:text-foreground">
+                        <MoreHorizontal className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default FeaturedTracks;
