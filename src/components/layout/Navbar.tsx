@@ -1,20 +1,42 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Search, Home, Compass, Library, Menu, X, User } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Search, Home, Compass, Library, Menu, X, User, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
 
 const Navbar: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { user, profile, signOut } = useAuth();
 
   const navLinks = [
     { path: '/', label: 'Home', icon: Home },
     { path: '/discover', label: 'Discover', icon: Compass },
     { path: '/library', label: 'Library', icon: Library },
   ];
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/');
+  };
+
+  const initials = profile?.display_name
+    ?.split(' ')
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase() || user?.email?.[0].toUpperCase() || 'U';
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-glass border-b border-border/50">
@@ -75,11 +97,47 @@ const Navbar: React.FC = () => {
               <Search className="w-5 h-5" />
             </Button>
 
-            {/* Auth Button */}
-            <Button variant="outline" size="sm" className="hidden sm:flex gap-2 border-border/50 hover:border-primary/50 hover:bg-primary/10">
-              <User className="w-4 h-4" />
-              Sign In
-            </Button>
+            {/* Auth Button / User Menu */}
+            {user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-9 w-9 rounded-full">
+                    <Avatar className="h-9 w-9 border border-border/50">
+                      <AvatarImage src={profile?.avatar_url || undefined} />
+                      <AvatarFallback className="bg-primary/20 text-primary text-sm">
+                        {initials}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <div className="px-2 py-1.5">
+                    <p className="text-sm font-medium">{profile?.display_name || 'User'}</p>
+                    <p className="text-xs text-muted-foreground">{user.email}</p>
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => navigate('/profile')}>
+                    <User className="w-4 h-4 mr-2" />
+                    Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Sign Out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="hidden sm:flex gap-2 border-border/50 hover:border-primary/50 hover:bg-primary/10"
+                onClick={() => navigate('/auth')}
+              >
+                <User className="w-4 h-4" />
+                Sign In
+              </Button>
+            )}
 
             {/* Mobile Menu Toggle */}
             <Button
@@ -132,10 +190,33 @@ const Navbar: React.FC = () => {
                   </Button>
                 </Link>
               ))}
-              <Button variant="outline" className="mt-2 gap-2">
-                <User className="w-4 h-4" />
-                Sign In
-              </Button>
+              {user ? (
+                <>
+                  <Link to="/profile" onClick={() => setIsMobileMenuOpen(false)}>
+                    <Button variant="ghost" className="w-full justify-start gap-3">
+                      <User className="w-5 h-5" />
+                      Profile
+                    </Button>
+                  </Link>
+                  <Button 
+                    variant="ghost" 
+                    className="w-full justify-start gap-3 text-destructive"
+                    onClick={handleSignOut}
+                  >
+                    <LogOut className="w-5 h-5" />
+                    Sign Out
+                  </Button>
+                </>
+              ) : (
+                <Button 
+                  variant="outline" 
+                  className="mt-2 gap-2"
+                  onClick={() => { navigate('/auth'); setIsMobileMenuOpen(false); }}
+                >
+                  <User className="w-4 h-4" />
+                  Sign In
+                </Button>
+              )}
             </div>
           </div>
         )}
