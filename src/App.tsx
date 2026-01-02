@@ -10,6 +10,8 @@ import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import Index from "./pages/Index";
 import Discover from "./pages/Discover";
 import Library from "./pages/Library";
+import Favorites from "./pages/library/Favorites";
+import History from "./pages/library/History";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
 import CreatorProfile from "./pages/CreatorProfile";
@@ -37,6 +39,8 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/discover" element={<Discover />} />
               <Route path="/library" element={<Library />} />
+              <Route path="/library/favorites" element={<Favorites />} />
+              <Route path="/library/history" element={<History />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/creator/:id" element={<CreatorProfile />} />

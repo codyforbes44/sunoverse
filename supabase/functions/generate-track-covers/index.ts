@@ -34,7 +34,7 @@ serve(async (req) => {
     let query = supabase
       .from("suno_tracks")
       .select("id, title, style, tags, creator_name")
-      .eq("status", "completed");
+      .eq("status", "complete");
 
     if (trackId) {
       // Generate for specific track

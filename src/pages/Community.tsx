@@ -1,23 +1,28 @@
 import MainLayout from '@/components/layout/MainLayout';
 import { ActivityFeed } from '@/components/social/ActivityFeed';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, TrendingUp, MessageSquare, Heart } from 'lucide-react';
-import { tracks, creators } from '@/data/mockData';
+import { Users, TrendingUp, MessageSquare, Heart, Loader2 } from 'lucide-react';
+import { useTrackStats, useTopTracks } from '@/services/trackService';
+import { useTotalFollowers, useCreatorCount } from '@/services/creatorService';
+import { usePlayer } from '@/contexts/PlayerContext';
 import SEOHead from '@/components/seo/SEOHead';
 import { BreadcrumbSchema } from '@/components/seo/StructuredData';
 import { KEYWORDS } from '@/lib/seo';
 
-const Community = () => {
-  // Calculate some stats
-  const totalPlays = tracks.reduce((sum, t) => sum + t.plays, 0);
-  const totalLikes = tracks.reduce((sum, t) => sum + t.likes, 0);
-  const totalFollowers = creators.reduce((sum, c) => sum + c.followers, 0);
+const formatNumber = (num: number): string => {
+  if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
+  if (num >= 1000) return `${(num / 1000).toFixed(0)}K`;
+  return num.toString();
+};
 
-  const formatNumber = (num: number): string => {
-    if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
-    if (num >= 1000) return `${(num / 1000).toFixed(0)}K`;
-    return num.toString();
-  };
+const Community = () => {
+  const { data: stats, isLoading: statsLoading } = useTrackStats();
+  const { data: topTracks = [], isLoading: tracksLoading } = useTopTracks(5);
+  const { data: totalFollowers = 0 } = useTotalFollowers();
+  const { data: creatorCount = 0 } = useCreatorCount();
+  const { playTrack } = usePlayer();
+
+  const isLoading = statsLoading || tracksLoading;
 
   return (
     <MainLayout>
@@ -54,7 +59,11 @@ const Community = () => {
                       <TrendingUp className="w-5 h-5 text-neon-cyan" aria-hidden="true" />
                     </div>
                     <div>
-                      <p className="text-2xl font-bold">{formatNumber(totalPlays)}</p>
+                      {isLoading ? (
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                      ) : (
+                        <p className="text-2xl font-bold">{formatNumber(stats?.totalPlays || 0)}</p>
+                      )}
                       <p className="text-xs text-muted-foreground">Total Plays</p>
                     </div>
                   </div>
@@ -68,7 +77,11 @@ const Community = () => {
                       <Heart className="w-5 h-5 text-neon-magenta" aria-hidden="true" />
                     </div>
                     <div>
-                      <p className="text-2xl font-bold">{formatNumber(totalLikes)}</p>
+                      {isLoading ? (
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                      ) : (
+                        <p className="text-2xl font-bold">{formatNumber(stats?.totalLikes || 0)}</p>
+                      )}
                       <p className="text-xs text-muted-foreground">Total Likes</p>
                     </div>
                   </div>
@@ -96,7 +109,7 @@ const Community = () => {
                       <MessageSquare className="w-5 h-5 text-neon-blue" aria-hidden="true" />
                     </div>
                     <div>
-                      <p className="text-2xl font-bold">{creators.length}</p>
+                      <p className="text-2xl font-bold">{creatorCount}</p>
                       <p className="text-xs text-muted-foreground">Creators</p>
                     </div>
                   </div>
@@ -129,33 +142,40 @@ const Community = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ol className="space-y-3">
-                    {tracks.slice(0, 5).map((track, index) => (
-                      <li
-                        key={track.id}
-                        className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors cursor-pointer"
-                      >
-                        <span className="text-lg font-bold text-muted-foreground w-6">
-                          {index + 1}
-                        </span>
-                        <img
-                          src={track.coverUrl}
-                          alt={`${track.title} album cover`}
-                          className="w-10 h-10 rounded object-cover"
-                          loading="lazy"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium truncate text-sm">{track.title}</p>
-                          <p className="text-xs text-muted-foreground truncate">
-                            {track.artist}
-                          </p>
-                        </div>
-                        <span className="text-xs text-muted-foreground">
-                          {formatNumber(track.plays)}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
+                  {tracksLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                    </div>
+                  ) : (
+                    <ol className="space-y-3">
+                      {topTracks.map((track, index) => (
+                        <li
+                          key={track.id}
+                          className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors cursor-pointer"
+                          onClick={() => playTrack(track)}
+                        >
+                          <span className="text-lg font-bold text-muted-foreground w-6">
+                            {index + 1}
+                          </span>
+                          <img
+                            src={track.coverUrl}
+                            alt={`${track.title} album cover`}
+                            className="w-10 h-10 rounded object-cover"
+                            loading="lazy"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium truncate text-sm">{track.title}</p>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {track.artist}
+                            </p>
+                          </div>
+                          <span className="text-xs text-muted-foreground">
+                            {formatNumber(track.plays)}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </CardContent>
               </Card>
             </aside>

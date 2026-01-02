@@ -7,11 +7,13 @@ import MoodSection from '@/components/home/MoodSection';
 import SEOHead from '@/components/seo/SEOHead';
 import { OrganizationSchema, WebSiteSchema, ItemListSchema } from '@/components/seo/StructuredData';
 import { KEYWORDS } from '@/lib/seo';
-import { tracks } from '@/data/mockData';
+import { useTopTracks } from '@/services/trackService';
 
 const Index = () => {
-  // Get top tracks for structured data
-  const topTracks = tracks.slice(0, 10).map((track, index) => ({
+  const { data: topTracks = [] } = useTopTracks(10);
+
+  // Format tracks for structured data
+  const structuredTracks = topTracks.map((track, index) => ({
     name: track.title,
     url: `/track/${track.id}`,
     image: track.coverUrl,
@@ -32,7 +34,7 @@ const Index = () => {
       <ItemListSchema 
         name="Featured AI Tracks"
         description="Top AI-generated music tracks on SunoVerse"
-        items={topTracks}
+        items={structuredTracks}
       />
       <HeroSection />
       <FeaturedTracks />

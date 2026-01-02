@@ -3,12 +3,12 @@ import { useParams, useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import { CommentSection } from '@/components/social/CommentSection';
 import { ShareButton } from '@/components/social/ShareButton';
-import { tracks, creators } from '@/data/mockData';
+import { useTrack } from '@/services/trackService';
 import { usePlayer } from '@/contexts/PlayerContext';
 import { useFavorites } from '@/hooks/useFavorites';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Play, Pause, Heart, ArrowLeft, Clock, TrendingUp, Calendar } from 'lucide-react';
+import { Play, Pause, Heart, ArrowLeft, Clock, TrendingUp, Calendar, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import SEOHead from '@/components/seo/SEOHead';
 import { MusicRecordingSchema, BreadcrumbSchema } from '@/components/seo/StructuredData';
@@ -31,15 +31,25 @@ const TrackDetail = () => {
   const navigate = useNavigate();
   const { currentTrack, isPlaying, playTrack, togglePlay } = usePlayer();
   const { favorites, toggleFavorite } = useFavorites();
-
-  const track = useMemo(() => tracks.find(t => t.id === id), [id]);
-  const creator = useMemo(() => 
-    track ? creators.find(c => c.id === track.artistId) : null,
-    [track]
-  );
+  const { data: track, isLoading } = useTrack(id);
 
   const isFavorite = track ? favorites.includes(track.id) : false;
   const isCurrentTrack = currentTrack?.id === track?.id;
+
+  if (isLoading) {
+    return (
+      <MainLayout>
+        <SEOHead
+          title="Loading Track..."
+          description="Loading track details on SunoVerse."
+          url={`/track/${id}`}
+        />
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </MainLayout>
+    );
+  }
 
   if (!track) {
     return (
@@ -147,12 +157,9 @@ const TrackDetail = () => {
                   {track.title}
                 </h1>
                 
-                <button
-                  onClick={() => navigate(`/creator/${track.artistId}`)}
-                  className="text-xl text-muted-foreground hover:text-neon-cyan transition-colors mb-6"
-                >
+                <p className="text-xl text-muted-foreground mb-6">
                   {track.artist}
-                </button>
+                </p>
 
                 {/* Stats */}
                 <dl className="flex flex-wrap gap-6 mb-6 text-sm">
