@@ -13,12 +13,50 @@ import {
   ListMusic,
   Heart,
   ChevronUp,
+  Keyboard,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import ExpandedPlayer from './ExpandedPlayer';
 import TrackImage from '@/components/ui/track-image';
+
+const KeyboardShortcutsTooltip: React.FC = () => (
+  <TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="w-8 h-8 text-muted-foreground hover:text-foreground"
+        >
+          <Keyboard className="w-4 h-4" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="p-3 max-w-xs">
+        <p className="font-semibold mb-2 text-sm">Keyboard Shortcuts</p>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+          <span className="text-muted-foreground">Space</span>
+          <span>Play / Pause</span>
+          <span className="text-muted-foreground">←</span>
+          <span>Seek -10s</span>
+          <span className="text-muted-foreground">→</span>
+          <span>Seek +10s</span>
+          <span className="text-muted-foreground">↑</span>
+          <span>Volume Up</span>
+          <span className="text-muted-foreground">↓</span>
+          <span>Volume Down</span>
+        </div>
+      </TooltipContent>
+    </Tooltip>
+  </TooltipProvider>
+);
 
 const formatTime = (seconds: number): string => {
   const mins = Math.floor(seconds / 60);
@@ -198,6 +236,7 @@ const MusicPlayer: React.FC = () => {
               <Button variant="ghost" size="icon" className="w-8 h-8 text-muted-foreground hover:text-foreground">
                 <ListMusic className="w-4 h-4" />
               </Button>
+              <KeyboardShortcutsTooltip />
               <div className="flex items-center gap-2">
                 <Button
                   variant="ghost"
