@@ -30,7 +30,7 @@ const Library: React.FC = () => {
       icon: Heart, 
       count: favorites.length, 
       color: 'from-accent to-secondary',
-      onClick: () => {}
+      onClick: () => navigate('/library/favorites')
     },
     { 
       id: 'recent', 
@@ -38,7 +38,7 @@ const Library: React.FC = () => {
       icon: Clock, 
       count: recentTrackIds.length, 
       color: 'from-neon-cyan to-neon-blue',
-      onClick: () => {}
+      onClick: () => navigate('/library/history')
     },
     { 
       id: 'downloaded', 

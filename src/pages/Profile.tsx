@@ -12,6 +12,7 @@ import { Camera, Loader2, Settings, Music, Heart, Users } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import SEOHead from '@/components/seo/SEOHead';
 import GenerateCoversCard from '@/components/admin/GenerateCoversCard';
+import { RequireRole } from '@/components/auth/RequireRole';
 
 const Profile = () => {
   const { user, profile, loading, updateProfile } = useAuth();
@@ -264,11 +265,13 @@ const Profile = () => {
             </section>
           )}
 
-          {/* Admin Tools - Cover Generation */}
-          <section className="space-y-4" aria-labelledby="admin-tools-heading">
-            <h2 id="admin-tools-heading" className="text-xl font-semibold">Admin Tools</h2>
-            <GenerateCoversCard />
-          </section>
+          {/* Admin Tools - Protected by Role */}
+          <RequireRole role="admin">
+            <section className="space-y-4" aria-labelledby="admin-tools-heading">
+              <h2 id="admin-tools-heading" className="text-xl font-semibold">Admin Tools</h2>
+              <GenerateCoversCard />
+            </section>
+          </RequireRole>
         </main>
       </div>
     </MainLayout>
