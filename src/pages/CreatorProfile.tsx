@@ -1,31 +1,57 @@
-import { useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
 import { CreatorHeader } from '@/components/creator/CreatorHeader';
 import { CreatorTracks } from '@/components/creator/CreatorTracks';
 import { CreatorStats } from '@/components/creator/CreatorStats';
-import { creators, tracks } from '@/data/mockData';
+import { useCreator, useCreatorTracks } from '@/services/creatorService';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 import SEOHead from '@/components/seo/SEOHead';
 import { MusicGroupSchema, BreadcrumbSchema } from '@/components/seo/StructuredData';
 import { KEYWORDS, getCanonicalUrl } from '@/lib/seo';
+
+const CreatorProfileSkeleton = () => (
+  <div className="min-h-screen pb-32">
+    <div className="relative h-64 bg-gradient-to-b from-primary/20 to-background">
+      <Skeleton className="absolute bottom-0 left-8 w-32 h-32 rounded-full translate-y-1/2" />
+    </div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20">
+      <Skeleton className="h-8 w-48 mb-2" />
+      <Skeleton className="h-4 w-96 mb-6" />
+      <div className="grid grid-cols-3 gap-4 max-w-md">
+        <Skeleton className="h-20 rounded-lg" />
+        <Skeleton className="h-20 rounded-lg" />
+        <Skeleton className="h-20 rounded-lg" />
+      </div>
+    </div>
+  </div>
+);
 
 const CreatorProfile = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const creator = useMemo(() => 
-    creators.find(c => c.id === id),
-    [id]
-  );
+  const { data: creator, isLoading: creatorLoading, error: creatorError } = useCreator(id);
+  const { data: creatorTracks, isLoading: tracksLoading } = useCreatorTracks(id);
 
-  const creatorTracks = useMemo(() => 
-    tracks.filter(t => t.artistId === id),
-    [id]
-  );
+  const isLoading = creatorLoading || tracksLoading;
+  const tracks = creatorTracks || [];
 
-  if (!creator) {
+  if (isLoading) {
+    return (
+      <MainLayout>
+        <SEOHead
+          title="Loading Creator..."
+          description="Loading AI music creator profile on SunoVerse."
+          url={`/creator/${id}`}
+        />
+        <CreatorProfileSkeleton />
+      </MainLayout>
+    );
+  }
+
+  if (creatorError || !creator) {
     return (
       <MainLayout>
         <SEOHead
@@ -50,13 +76,12 @@ const CreatorProfile = () => {
 
   const creatorUrl = `/creator/${creator.id}`;
   const creatorKeywords = [...KEYWORDS.creator, ...creator.genres];
-  const totalPlays = creatorTracks.reduce((sum, t) => sum + t.plays, 0);
 
   return (
     <MainLayout>
       <SEOHead
         title={`${creator.name} - AI Music Creator`}
-        description={`Discover ${creator.name}'s AI-generated music on SunoVerse. ${creatorTracks.length} tracks, ${creator.followers.toLocaleString()} followers. Genres: ${creator.genres.join(', ')}.`}
+        description={`Discover ${creator.name}'s AI-generated music on SunoVerse. ${tracks.length} tracks, ${creator.followers.toLocaleString()} followers. ${creator.genres.length > 0 ? `Genres: ${creator.genres.join(', ')}.` : ''}`}
         image={creator.avatarUrl || '/og/og-creator.png'}
         url={creatorUrl}
         type="profile"
@@ -68,7 +93,7 @@ const CreatorProfile = () => {
         url={getCanonicalUrl(creatorUrl)}
         description={creator.bio}
         genre={creator.genres}
-        numberOfTracks={creatorTracks.length}
+        numberOfTracks={tracks.length}
       />
       <BreadcrumbSchema items={[
         { name: 'Home', url: '/' },
@@ -93,8 +118,8 @@ const CreatorProfile = () => {
         <CreatorHeader creator={creator} />
         
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <CreatorStats tracks={creatorTracks} />
-          <CreatorTracks tracks={creatorTracks} />
+          <CreatorStats tracks={tracks} />
+          <CreatorTracks tracks={tracks} />
         </div>
       </article>
     </MainLayout>

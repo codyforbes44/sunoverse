@@ -2,11 +2,10 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Play, Pause, Heart, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { tracks as mockTracks } from '@/data/mockData';
-import { useSunoTracks, SunoTrack } from '@/hooks/useSunoTracks';
+import { useTracks } from '@/services/trackService';
 import { usePlayer } from '@/contexts/PlayerContext';
 import { cn } from '@/lib/utils';
-import { Skeleton } from '@/components/ui/skeleton';
+import { TrackGridSkeleton } from '@/components/skeletons/TrackCardSkeleton';
 import TrackImage from '@/components/ui/track-image';
 
 const formatPlays = (plays: number): string => {
@@ -19,33 +18,13 @@ const formatPlays = (plays: number): string => {
   return plays.toString();
 };
 
-// Convert SunoTrack to player-compatible format
-const sunoToPlayerTrack = (track: SunoTrack) => ({
-  id: track.id,
-  title: track.title,
-  artist: track.creator_name || 'Suno AI',
-  artistId: 'suno-ai',
-  coverUrl: track.image_url || '/placeholder.svg',
-  audioUrl: track.audio_url || track.stream_url || '',
-  duration: track.duration || 180,
-  genre: track.tags?.[0] || 'AI Generated',
-  mood: track.style || 'Creative',
-  plays: track.plays,
-  likes: track.likes,
-  isAI: true,
-  createdAt: track.created_at,
-});
-
 const FeaturedTracks: React.FC = () => {
   const navigate = useNavigate();
   const { currentTrack, isPlaying, playTrack } = usePlayer();
-  const { tracks: sunoTracks, isLoading } = useSunoTracks();
+  const { data: tracks, isLoading, error } = useTracks();
 
-  // Combine Suno tracks with mock tracks (Suno first)
-  const displayTracks = [
-    ...sunoTracks.map(sunoToPlayerTrack),
-    ...mockTracks.slice(0, Math.max(0, 8 - sunoTracks.length)),
-  ].slice(0, 8);
+  // Get first 8 tracks for display
+  const displayTracks = (tracks || []).slice(0, 8);
 
   if (isLoading) {
     return (
@@ -57,14 +36,24 @@ const FeaturedTracks: React.FC = () => {
               <p className="text-muted-foreground mt-1">The hottest AI-generated tracks this week</p>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[...Array(8)].map((_, i) => (
-              <div key={i} className="bg-gradient-card rounded-xl p-4 border border-border/30">
-                <Skeleton className="aspect-square rounded-lg mb-4" />
-                <Skeleton className="h-5 w-3/4 mb-2" />
-                <Skeleton className="h-4 w-1/2" />
-              </div>
-            ))}
+          <TrackGridSkeleton count={8} />
+        </div>
+      </section>
+    );
+  }
+
+  if (error || displayTracks.length === 0) {
+    return (
+      <section className="py-16">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold">Trending Now</h2>
+              <p className="text-muted-foreground mt-1">The hottest AI-generated tracks this week</p>
+            </div>
+          </div>
+          <div className="text-center py-12 text-muted-foreground">
+            <p>No tracks available yet. Generate your first track!</p>
           </div>
         </div>
       </section>
@@ -80,7 +69,11 @@ const FeaturedTracks: React.FC = () => {
             <h2 className="font-display text-2xl sm:text-3xl font-bold">Trending Now</h2>
             <p className="text-muted-foreground mt-1">The hottest AI-generated tracks this week</p>
           </div>
-          <Button variant="ghost" className="text-primary hover:text-primary/80">
+          <Button 
+            variant="ghost" 
+            className="text-primary hover:text-primary/80"
+            onClick={() => navigate('/discover')}
+          >
             View All
           </Button>
         </div>
