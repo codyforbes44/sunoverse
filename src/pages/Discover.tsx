@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { Search, Filter, Grid, List, Loader2 } from 'lucide-react';
+import { Search, Filter, Grid, List, Loader2, ArrowUpDown, X } from 'lucide-react';
 import MainLayout from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,8 +12,53 @@ import { KEYWORDS } from '@/lib/seo';
 import { useSunoTracks, SunoTrack } from '@/hooks/useSunoTracks';
 import { Track } from '@/data/mockData';
 import TrackImage from '@/components/ui/track-image';
+import { useDebounce } from '@/hooks/useDebounce';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
 
 const TRACKS_PER_PAGE = 20;
+
+type SortOption = 'plays' | 'likes' | 'newest' | 'duration';
+type DurationFilter = 'all' | 'short' | 'medium' | 'long';
+type DateFilter = 'all' | 'today' | 'week' | 'month' | 'year';
+
+const sortOptions: { value: SortOption; label: string }[] = [
+  { value: 'plays', label: 'Most Played' },
+  { value: 'likes', label: 'Most Liked' },
+  { value: 'newest', label: 'Newest First' },
+  { value: 'duration', label: 'Duration' },
+];
+
+const durationOptions: { value: DurationFilter; label: string; min?: number; max?: number }[] = [
+  { value: 'all', label: 'Any Duration' },
+  { value: 'short', label: 'Under 2 min', max: 120 },
+  { value: 'medium', label: '2-4 min', min: 120, max: 240 },
+  { value: 'long', label: 'Over 4 min', min: 240 },
+];
+
+const dateOptions: { value: DateFilter; label: string; days?: number }[] = [
+  { value: 'all', label: 'Any Time' },
+  { value: 'today', label: 'Today', days: 1 },
+  { value: 'week', label: 'This Week', days: 7 },
+  { value: 'month', label: 'This Month', days: 30 },
+  { value: 'year', label: 'This Year', days: 365 },
+];
 
 const formatDuration = (seconds: number): string => {
   const mins = Math.floor(seconds / 60);
@@ -49,7 +94,6 @@ const extractGenres = (tracks: SunoTrack[]): string[] => {
   const genreSet = new Set<string>();
   tracks.forEach(track => {
     if (track.style) {
-      // Handle comma-separated styles
       track.style.split(',').forEach(style => {
         const trimmed = style.trim();
         if (trimmed) genreSet.add(trimmed);
@@ -57,6 +101,19 @@ const extractGenres = (tracks: SunoTrack[]): string[] => {
     }
   });
   return Array.from(genreSet).sort();
+};
+
+// Extract unique moods/tags from tracks
+const extractMoods = (tracks: SunoTrack[]): string[] => {
+  const moodSet = new Set<string>();
+  tracks.forEach(track => {
+    if (track.tags) {
+      track.tags.forEach(tag => {
+        if (tag) moodSet.add(tag);
+      });
+    }
+  });
+  return Array.from(moodSet).sort();
 };
 
 const Discover: React.FC = () => {
@@ -69,26 +126,93 @@ const Discover: React.FC = () => {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
+  // Filter states
+  const [sortBy, setSortBy] = useState<SortOption>('plays');
+  const [durationFilter, setDurationFilter] = useState<DurationFilter>('all');
+  const [dateFilter, setDateFilter] = useState<DateFilter>('all');
+  const [selectedMood, setSelectedMood] = useState<string | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+
+  // Debounce search query (300ms)
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
+
   // Transform all tracks
   const tracks = useMemo(() => sunoTracks.map(transformToTrack), [sunoTracks]);
 
-  // Extract genres from database tracks
+  // Extract genres and moods from database tracks
   const genres = useMemo(() => extractGenres(sunoTracks), [sunoTracks]);
+  const moods = useMemo(() => extractMoods(sunoTracks), [sunoTracks]);
+
+  // Count active filters
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (durationFilter !== 'all') count++;
+    if (dateFilter !== 'all') count++;
+    if (selectedMood) count++;
+    return count;
+  }, [durationFilter, dateFilter, selectedMood]);
 
   const filteredTracks = useMemo(() => {
-    return tracks.filter((track) => {
+    let result = tracks.filter((track) => {
+      // Genre filter
       const matchesGenre = !selectedGenre || track.genre.toLowerCase().includes(selectedGenre.toLowerCase());
-      const matchesSearch = !searchQuery || 
-        track.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        track.artist.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesGenre && matchesSearch;
+      
+      // Search filter (debounced)
+      const matchesSearch = !debouncedSearchQuery || 
+        track.title.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) ||
+        track.artist.toLowerCase().includes(debouncedSearchQuery.toLowerCase());
+      
+      // Duration filter
+      let matchesDuration = true;
+      if (durationFilter !== 'all') {
+        const option = durationOptions.find(o => o.value === durationFilter);
+        if (option) {
+          if (option.min && track.duration < option.min) matchesDuration = false;
+          if (option.max && track.duration > option.max) matchesDuration = false;
+        }
+      }
+      
+      // Date filter
+      let matchesDate = true;
+      if (dateFilter !== 'all' && track.createdAt) {
+        const option = dateOptions.find(o => o.value === dateFilter);
+        if (option?.days) {
+          const trackDate = new Date(track.createdAt);
+          const cutoffDate = new Date();
+          cutoffDate.setDate(cutoffDate.getDate() - option.days);
+          matchesDate = trackDate >= cutoffDate;
+        }
+      }
+      
+      // Mood filter
+      const matchesMood = !selectedMood || track.mood?.toLowerCase() === selectedMood.toLowerCase();
+      
+      return matchesGenre && matchesSearch && matchesDuration && matchesDate && matchesMood;
     });
-  }, [tracks, selectedGenre, searchQuery]);
+
+    // Sort results
+    result = [...result].sort((a, b) => {
+      switch (sortBy) {
+        case 'plays':
+          return b.plays - a.plays;
+        case 'likes':
+          return b.likes - a.likes;
+        case 'newest':
+          return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+        case 'duration':
+          return a.duration - b.duration;
+        default:
+          return 0;
+      }
+    });
+
+    return result;
+  }, [tracks, selectedGenre, debouncedSearchQuery, durationFilter, dateFilter, selectedMood, sortBy]);
 
   // Reset visible count when filters change
   useEffect(() => {
     setVisibleCount(TRACKS_PER_PAGE);
-  }, [selectedGenre, searchQuery]);
+  }, [selectedGenre, debouncedSearchQuery, durationFilter, dateFilter, selectedMood, sortBy]);
 
   // Visible tracks based on infinite scroll
   const visibleTracks = useMemo(() => {
@@ -102,7 +226,6 @@ const Discover: React.FC = () => {
     if (isLoadingMore || !hasMoreTracks) return;
     
     setIsLoadingMore(true);
-    // Simulate a small delay for smooth UX
     setTimeout(() => {
       setVisibleCount(prev => Math.min(prev + TRACKS_PER_PAGE, filteredTracks.length));
       setIsLoadingMore(false);
@@ -126,6 +249,15 @@ const Discover: React.FC = () => {
 
     return () => observer.disconnect();
   }, [hasMoreTracks, isLoadingMore, loadMoreTracks]);
+
+  const clearAllFilters = () => {
+    setDurationFilter('all');
+    setDateFilter('all');
+    setSelectedMood(null);
+    setSelectedGenre(null);
+    setSearchQuery('');
+    setSortBy('plays');
+  };
 
   const featuredTracks = filteredTracks.slice(0, 20).map((track, index) => ({
     name: track.title,
@@ -163,7 +295,7 @@ const Discover: React.FC = () => {
         </header>
 
         {/* Search & Filters */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row gap-4 mb-4">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
@@ -176,9 +308,111 @@ const Discover: React.FC = () => {
             />
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="icon" className="border-border/50" aria-label="Filter tracks">
-              <Filter className="w-4 h-4" />
-            </Button>
+            {/* Sort Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="border-border/50 gap-2">
+                  <ArrowUpDown className="w-4 h-4" />
+                  <span className="hidden sm:inline">{sortOptions.find(o => o.value === sortBy)?.label}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48 bg-popover border-border">
+                <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+                  {sortOptions.map((option) => (
+                    <DropdownMenuRadioItem key={option.value} value={option.value}>
+                      {option.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Filter Dropdown */}
+            <DropdownMenu open={showFilters} onOpenChange={setShowFilters}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="border-border/50 gap-2 relative">
+                  <Filter className="w-4 h-4" />
+                  <span className="hidden sm:inline">Filters</span>
+                  {activeFilterCount > 0 && (
+                    <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-xs bg-primary text-primary-foreground">
+                      {activeFilterCount}
+                    </Badge>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64 p-4 bg-popover border-border">
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Duration</label>
+                    <Select value={durationFilter} onValueChange={(v) => setDurationFilter(v as DurationFilter)}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {durationOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Date Added</label>
+                    <Select value={dateFilter} onValueChange={(v) => setDateFilter(v as DateFilter)}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {dateOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Mood</label>
+                    <Select value={selectedMood || 'all'} onValueChange={(v) => setSelectedMood(v === 'all' ? null : v)}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Any Mood" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Any Mood</SelectItem>
+                        {moods.slice(0, 15).map((mood) => (
+                          <SelectItem key={mood} value={mood}>
+                            {mood}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  {activeFilterCount > 0 && (
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="w-full text-muted-foreground"
+                      onClick={() => {
+                        setDurationFilter('all');
+                        setDateFilter('all');
+                        setSelectedMood(null);
+                      }}
+                    >
+                      <X className="w-4 h-4 mr-2" />
+                      Clear Filters
+                    </Button>
+                  )}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* View Mode */}
             <Button
               variant="outline"
               size="icon"
@@ -199,6 +433,57 @@ const Discover: React.FC = () => {
             </Button>
           </div>
         </div>
+
+        {/* Active Filters Display */}
+        {(activeFilterCount > 0 || selectedGenre || debouncedSearchQuery) && (
+          <div className="flex flex-wrap gap-2 mb-4">
+            {debouncedSearchQuery && (
+              <Badge variant="secondary" className="gap-1">
+                Search: "{debouncedSearchQuery}"
+                <button onClick={() => setSearchQuery('')} className="ml-1 hover:text-foreground">
+                  <X className="w-3 h-3" />
+                </button>
+              </Badge>
+            )}
+            {selectedGenre && (
+              <Badge variant="secondary" className="gap-1">
+                Genre: {selectedGenre}
+                <button onClick={() => setSelectedGenre(null)} className="ml-1 hover:text-foreground">
+                  <X className="w-3 h-3" />
+                </button>
+              </Badge>
+            )}
+            {durationFilter !== 'all' && (
+              <Badge variant="secondary" className="gap-1">
+                {durationOptions.find(o => o.value === durationFilter)?.label}
+                <button onClick={() => setDurationFilter('all')} className="ml-1 hover:text-foreground">
+                  <X className="w-3 h-3" />
+                </button>
+              </Badge>
+            )}
+            {dateFilter !== 'all' && (
+              <Badge variant="secondary" className="gap-1">
+                {dateOptions.find(o => o.value === dateFilter)?.label}
+                <button onClick={() => setDateFilter('all')} className="ml-1 hover:text-foreground">
+                  <X className="w-3 h-3" />
+                </button>
+              </Badge>
+            )}
+            {selectedMood && (
+              <Badge variant="secondary" className="gap-1">
+                Mood: {selectedMood}
+                <button onClick={() => setSelectedMood(null)} className="ml-1 hover:text-foreground">
+                  <X className="w-3 h-3" />
+                </button>
+              </Badge>
+            )}
+            {(activeFilterCount > 0 || selectedGenre || debouncedSearchQuery) && (
+              <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={clearAllFilters}>
+                Clear all
+              </Button>
+            )}
+          </div>
+        )}
 
         {/* Genre Pills */}
         <nav className="flex flex-wrap gap-2 mb-8" aria-label="Genre filters">
@@ -251,11 +536,9 @@ const Discover: React.FC = () => {
         {!isLoading && !error && filteredTracks.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
             <p className="text-muted-foreground">No tracks found</p>
-            {searchQuery && (
-              <Button variant="outline" onClick={() => setSearchQuery('')}>
-                Clear search
-              </Button>
-            )}
+            <Button variant="outline" onClick={clearAllFilters}>
+              Clear all filters
+            </Button>
           </div>
         )}
 
