@@ -5,20 +5,51 @@ import { Button } from '@/components/ui/button';
 import MainLayout from '@/components/layout/MainLayout';
 import { SEOHead } from '@/components/seo/SEOHead';
 import { BreadcrumbSchema, ItemListSchema } from '@/components/seo/StructuredData';
-import { genres, tracks, creators, moods } from '@/data/mockData';
+import { useGenre, useTracksByGenre, useRelatedGenres, moods } from '@/services/genreService';
 import { usePlayer } from '@/contexts/PlayerContext';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
+import { TrackListSkeleton } from '@/components/skeletons/TrackCardSkeleton';
+
+const GenrePageSkeleton = () => (
+  <MainLayout>
+    <section className="relative min-h-[50vh] flex items-end overflow-hidden">
+      <Skeleton className="absolute inset-0" />
+      <div className="container mx-auto px-4 pb-12 relative z-10">
+        <Skeleton className="h-6 w-32 mb-8" />
+        <Skeleton className="h-12 w-64 mb-3" />
+        <Skeleton className="h-5 w-48" />
+      </div>
+    </section>
+    <div className="container mx-auto px-4 py-12 space-y-16">
+      <TrackListSkeleton count={5} />
+    </div>
+  </MainLayout>
+);
 
 const GenrePage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const { playTrack, currentTrack, isPlaying } = usePlayer();
   
-  // Find genre by slug
-  const genre = genres.find(g => g.slug === slug);
-  
+  const { data: genre, isLoading: genreLoading } = useGenre(slug);
+  const { data: genreTracks, isLoading: tracksLoading } = useTracksByGenre(slug);
+  const { data: relatedGenres } = useRelatedGenres(slug);
+
+  const isLoading = genreLoading || tracksLoading;
+
+  if (isLoading) {
+    return <GenrePageSkeleton />;
+  }
+
   if (!genre) {
     return (
       <MainLayout>
+        <SEOHead
+          title="Genre Not Found"
+          description="The genre you're looking for doesn't exist."
+          url={`/genre/${slug}`}
+          noindex
+        />
         <div className="container mx-auto px-4 py-16 text-center">
           <h1 className="text-2xl font-bold mb-4">Genre Not Found</h1>
           <Link to="/" className="text-primary hover:underline">
@@ -29,25 +60,16 @@ const GenrePage: React.FC = () => {
     );
   }
 
-  // Filter tracks by genre
-  const genreTracks = tracks.filter(t => t.genre === genre.name);
+  const tracks = genreTracks || [];
   
-  // Get creators who make this genre
-  const genreCreators = creators.filter(c => c.genres.includes(genre.name));
-  
-  // Get related genres
-  const relatedGenreData = genre.relatedGenres
-    ?.map(slug => genres.find(g => g.slug === slug))
-    .filter(Boolean) || [];
-  
-  // Featured moods for this genre
+  // Get moods for this genre
   const genreMoods = genre.featuredMoods
     ?.map(name => moods.find(m => m.name === name))
     .filter(Boolean) || moods.slice(0, 4);
 
   const handlePlayAll = () => {
-    if (genreTracks.length > 0) {
-      playTrack(genreTracks[0]);
+    if (tracks.length > 0) {
+      playTrack(tracks[0]);
     }
   };
 
@@ -57,7 +79,7 @@ const GenrePage: React.FC = () => {
     { name: genre.name, url: `https://sunoverse.app/genre/${genre.slug}` },
   ];
 
-  const trackListItems = genreTracks.map((track, index) => ({
+  const trackListItems = tracks.slice(0, 10).map((track, index) => ({
     position: index + 1,
     name: track.title,
     url: `https://sunoverse.app/track/${track.id}`,
@@ -87,6 +109,7 @@ const GenrePage: React.FC = () => {
             src={genre.coverUrl}
             alt={genre.name}
             className="w-full h-full object-cover"
+            loading="eager"
           />
           <div className={cn(
             'absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent'
@@ -119,7 +142,7 @@ const GenrePage: React.FC = () => {
                 {genre.name}
               </h1>
               <p className="text-muted-foreground text-lg">
-                {genre.trackCount.toLocaleString()} tracks • {genreCreators.length} creators
+                {genre.trackCount.toLocaleString()} tracks
               </p>
             </div>
 
@@ -128,6 +151,7 @@ const GenrePage: React.FC = () => {
                 size="lg"
                 className="gap-2"
                 onClick={handlePlayAll}
+                disabled={tracks.length === 0}
               >
                 <Play className="w-5 h-5 fill-current" />
                 Play All
@@ -163,88 +187,61 @@ const GenrePage: React.FC = () => {
             </Link>
           </div>
           
-          <div className="space-y-2">
-            {genreTracks.slice(0, 5).map((track, index) => {
-              const isCurrentTrack = currentTrack?.id === track.id;
-              return (
-                <div
-                  key={track.id}
-                  className={cn(
-                    'group flex items-center gap-4 p-3 rounded-xl transition-colors cursor-pointer',
-                    isCurrentTrack ? 'bg-primary/10' : 'hover:bg-card/50'
-                  )}
-                  onClick={() => playTrack(track)}
-                >
-                  <span className="w-6 text-center text-muted-foreground text-sm">
-                    {index + 1}
-                  </span>
-                  <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
-                    <img
-                      src={track.coverUrl}
-                      alt={track.title}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className={cn(
-                      'absolute inset-0 bg-black/40 flex items-center justify-center',
-                      isCurrentTrack && isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
-                      'transition-opacity'
-                    )}>
-                      <Play className="w-5 h-5 fill-white text-white" />
-                    </div>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className={cn(
-                      'font-medium truncate',
-                      isCurrentTrack && 'text-primary'
-                    )}>
-                      {track.title}
-                    </p>
-                    <Link
-                      to={`/creator/${track.artistId}`}
-                      className="text-sm text-muted-foreground hover:text-primary truncate block"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {track.artist}
-                    </Link>
-                  </div>
-                  <span className="text-sm text-muted-foreground">
-                    {(track.plays / 1000).toFixed(0)}K plays
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Top Creators */}
-        {genreCreators.length > 0 && (
-          <section>
-            <h2 className="font-display text-2xl font-bold mb-6">Top {genre.name} Creators</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {genreCreators.slice(0, 5).map((creator) => (
-                <Link
-                  key={creator.id}
-                  to={`/creator/${creator.id}`}
-                  className="group flex flex-col items-center text-center p-4 rounded-2xl hover:bg-card/50 transition-colors"
-                >
-                  <div className="relative w-24 h-24 rounded-full overflow-hidden mb-3 ring-2 ring-transparent group-hover:ring-primary transition-all">
-                    <img
-                      src={creator.avatarUrl}
-                      alt={creator.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <h3 className="font-medium group-hover:text-primary transition-colors">
-                    {creator.name}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    {(creator.followers / 1000).toFixed(1)}K followers
-                  </p>
-                </Link>
-              ))}
+          {tracks.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <p>No tracks available for this genre yet.</p>
             </div>
-          </section>
-        )}
+          ) : (
+            <div className="space-y-2">
+              {tracks.slice(0, 5).map((track, index) => {
+                const isCurrentTrack = currentTrack?.id === track.id;
+                return (
+                  <div
+                    key={track.id}
+                    className={cn(
+                      'group flex items-center gap-4 p-3 rounded-xl transition-colors cursor-pointer',
+                      isCurrentTrack ? 'bg-primary/10' : 'hover:bg-card/50'
+                    )}
+                    onClick={() => playTrack(track)}
+                  >
+                    <span className="w-6 text-center text-muted-foreground text-sm">
+                      {index + 1}
+                    </span>
+                    <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
+                      <img
+                        src={track.coverUrl}
+                        alt={track.title}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                      <div className={cn(
+                        'absolute inset-0 bg-black/40 flex items-center justify-center',
+                        isCurrentTrack && isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
+                        'transition-opacity'
+                      )}>
+                        <Play className="w-5 h-5 fill-white text-white" />
+                      </div>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className={cn(
+                        'font-medium truncate',
+                        isCurrentTrack && 'text-primary'
+                      )}>
+                        {track.title}
+                      </p>
+                      <p className="text-sm text-muted-foreground truncate">
+                        {track.artist}
+                      </p>
+                    </div>
+                    <span className="text-sm text-muted-foreground">
+                      {track.plays >= 1000 ? `${(track.plays / 1000).toFixed(0)}K` : track.plays} plays
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
         {/* Explore by Mood */}
         <section>
@@ -268,11 +265,11 @@ const GenrePage: React.FC = () => {
         </section>
 
         {/* Related Genres */}
-        {relatedGenreData.length > 0 && (
+        {relatedGenres && relatedGenres.length > 0 && (
           <section>
             <h2 className="font-display text-2xl font-bold mb-6">Related Genres</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {relatedGenreData.map((relatedGenre) => relatedGenre && (
+              {relatedGenres.map((relatedGenre) => (
                 <Link
                   key={relatedGenre.id}
                   to={`/genre/${relatedGenre.slug}`}
@@ -282,6 +279,7 @@ const GenrePage: React.FC = () => {
                     src={relatedGenre.coverUrl}
                     alt={relatedGenre.name}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    loading="lazy"
                   />
                   <div className={cn(
                     'absolute inset-0 bg-gradient-to-t from-background/90 via-background/50 to-transparent',

@@ -2,7 +2,8 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { creators } from '@/data/mockData';
+import { useCreators } from '@/services/creatorService';
+import { CreatorGridSkeleton } from '@/components/skeletons/CreatorCardSkeleton';
 import { cn } from '@/lib/utils';
 
 const formatFollowers = (followers: number): string => {
@@ -17,6 +18,41 @@ const formatFollowers = (followers: number): string => {
 
 const TrendingCreators: React.FC = () => {
   const navigate = useNavigate();
+  const { data: creators, isLoading, error } = useCreators();
+
+  if (isLoading) {
+    return (
+      <section className="py-16 bg-muted/30">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold">Top Creators</h2>
+              <p className="text-muted-foreground mt-1">Artists shaping the future of AI music</p>
+            </div>
+          </div>
+          <CreatorGridSkeleton count={5} />
+        </div>
+      </section>
+    );
+  }
+
+  if (error || !creators || creators.length === 0) {
+    return (
+      <section className="py-16 bg-muted/30">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold">Top Creators</h2>
+              <p className="text-muted-foreground mt-1">Artists shaping the future of AI music</p>
+            </div>
+          </div>
+          <div className="text-center py-12 text-muted-foreground">
+            <p>No creators available yet. Be the first to create!</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="py-16 bg-muted/30">
@@ -49,6 +85,7 @@ const TrendingCreators: React.FC = () => {
                   src={creator.coverUrl}
                   alt={creator.name}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  loading="lazy"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
               </div>
@@ -61,6 +98,7 @@ const TrendingCreators: React.FC = () => {
                       src={creator.avatarUrl}
                       alt={creator.name}
                       className="w-16 h-16 rounded-full border-4 border-card object-cover"
+                      loading="lazy"
                     />
                     {creator.verified && (
                       <div className="absolute -right-1 -bottom-1 bg-card rounded-full p-0.5">
@@ -91,16 +129,18 @@ const TrendingCreators: React.FC = () => {
                   </div>
 
                   {/* Genres */}
-                  <div className="flex flex-wrap gap-1.5 mt-3">
-                    {creator.genres.slice(0, 2).map((genre) => (
-                      <span
-                        key={genre}
-                        className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-medium"
-                      >
-                        {genre}
-                      </span>
-                    ))}
-                  </div>
+                  {creator.genres.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-3">
+                      {creator.genres.slice(0, 2).map((genre) => (
+                        <span
+                          key={genre}
+                          className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-medium"
+                        >
+                          {genre}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Follow Button */}
                   <Button

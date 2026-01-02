@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useRef, useEffect, useCallback } from 'react';
-import { Track, tracks as allTracks } from '@/data/mockData';
+import { Track } from '@/data/mockData';
 import { useMediaSession } from '@/hooks/useMediaSession';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { getPersistedState } from '@/hooks/useQueuePersistence';
@@ -65,21 +65,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const persistedState = getPersistedState();
     if (persistedState) {
       setVolumeState(persistedState.volume);
-      
-      if (persistedState.currentTrackId) {
-        const track = allTracks.find(t => t.id === persistedState.currentTrackId);
-        if (track) {
-          setCurrentTrack(track);
-          setProgress(persistedState.progress);
-        }
-      }
-      
-      if (persistedState.queue.length > 0) {
-        const restoredQueue = persistedState.queue
-          .map(id => allTracks.find(t => t.id === id))
-          .filter((t): t is Track => t !== undefined);
-        setQueue(restoredQueue);
-      }
+      // Note: Track restoration now relies on queue - tracks are restored when played
     }
     
     // Restore crossfade preference
@@ -268,6 +254,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [isPlaying, currentTrack]);
 
   const nextTrack = useCallback(() => {
+    // Play from queue if available
     if (queue.length > 0) {
       const nextFromQueue = queue[0];
       setQueue(prev => prev.slice(1));
@@ -275,33 +262,37 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return;
     }
 
-    const currentIndex = allTracks.findIndex(t => t.id === currentTrack?.id);
-    let nextIndex: number;
-
-    if (isShuffle) {
-      nextIndex = Math.floor(Math.random() * allTracks.length);
-    } else {
-      nextIndex = (currentIndex + 1) % allTracks.length;
-    }
-
-    if (nextIndex === 0 && repeatMode === 'off' && !isShuffle) {
+    // No more tracks in queue - stop or show message
+    if (repeatMode === 'off') {
       setIsPlaying(false);
+      toast({
+        title: "Queue Empty",
+        description: "Add more tracks to continue listening",
+      });
       return;
     }
 
-    playTrack(allTracks[nextIndex]);
-  }, [currentTrack, queue, isShuffle, repeatMode, playTrack]);
+    // Repeat current track if repeat mode is on
+    if (currentTrack && repeatMode === 'all') {
+      if (audioRef.current) {
+        audioRef.current.currentTime = 0;
+        audioRef.current.play();
+      }
+    }
+  }, [currentTrack, queue, repeatMode, playTrack]);
 
   const previousTrack = useCallback(() => {
+    // If more than 3 seconds in, restart current track
     if (audioRef.current && progress > 3) {
       audioRef.current.currentTime = 0;
       return;
     }
 
-    const currentIndex = allTracks.findIndex(t => t.id === currentTrack?.id);
-    const prevIndex = currentIndex <= 0 ? allTracks.length - 1 : currentIndex - 1;
-    playTrack(allTracks[prevIndex]);
-  }, [currentTrack, progress, playTrack]);
+    // Otherwise restart current track from beginning
+    if (audioRef.current && currentTrack) {
+      audioRef.current.currentTime = 0;
+    }
+  }, [currentTrack, progress]);
 
   const seekTo = useCallback((time: number) => {
     if (audioRef.current) {
