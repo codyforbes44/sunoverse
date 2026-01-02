@@ -3,6 +3,7 @@ import { Track, tracks as allTracks } from '@/data/mockData';
 import { useMediaSession } from '@/hooks/useMediaSession';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { getPersistedState } from '@/hooks/useQueuePersistence';
+import { useCrossfade } from '@/hooks/useCrossfade';
 import { toast } from '@/hooks/use-toast';
 
 interface PlayerContextType {
@@ -14,6 +15,7 @@ interface PlayerContextType {
   isShuffle: boolean;
   repeatMode: 'off' | 'all' | 'one';
   queue: Track[];
+  crossfadeEnabled: boolean;
   playTrack: (track: Track) => void;
   togglePlay: () => void;
   nextTrack: () => void;
@@ -22,6 +24,7 @@ interface PlayerContextType {
   setVolume: (volume: number) => void;
   toggleShuffle: () => void;
   toggleRepeat: () => void;
+  toggleCrossfade: () => void;
   addToQueue: (track: Track) => void;
   removeFromQueue: (trackId: string) => void;
   clearQueue: () => void;
@@ -42,6 +45,7 @@ const STORAGE_KEY = 'sunoverse_player_state';
 
 export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const nextAudioRef = useRef<HTMLAudioElement | null>(null);
   const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -51,15 +55,17 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('off');
   const [queue, setQueue] = useState<Track[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [crossfadeEnabled, setCrossfadeEnabled] = useState(true);
+  const isCrossfading = useRef(false);
+
+  const { crossfade, fadeIn } = useCrossfade();
 
   // Restore persisted state on mount
   useEffect(() => {
     const persistedState = getPersistedState();
     if (persistedState) {
-      // Restore volume
       setVolumeState(persistedState.volume);
       
-      // Restore current track
       if (persistedState.currentTrackId) {
         const track = allTracks.find(t => t.id === persistedState.currentTrackId);
         if (track) {
@@ -68,7 +74,6 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       }
       
-      // Restore queue
       if (persistedState.queue.length > 0) {
         const restoredQueue = persistedState.queue
           .map(id => allTracks.find(t => t.id === id))
@@ -76,6 +81,13 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setQueue(restoredQueue);
       }
     }
+    
+    // Restore crossfade preference
+    const crossfadePref = localStorage.getItem('sunoverse_crossfade');
+    if (crossfadePref !== null) {
+      setCrossfadeEnabled(crossfadePref === 'true');
+    }
+    
     setIsInitialized(true);
   }, []);
 
@@ -96,14 +108,23 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, [currentTrack, queue, volume, progress, isInitialized]);
 
+  // Persist crossfade preference
+  useEffect(() => {
+    localStorage.setItem('sunoverse_crossfade', String(crossfadeEnabled));
+  }, [crossfadeEnabled]);
+
   useEffect(() => {
     audioRef.current = new Audio();
     audioRef.current.volume = volume;
+    nextAudioRef.current = new Audio();
+    nextAudioRef.current.volume = 0;
 
     const audio = audioRef.current;
 
     const handleTimeUpdate = () => {
-      setProgress(audio.currentTime);
+      if (!isCrossfading.current) {
+        setProgress(audio.currentTime);
+      }
     };
 
     const handleLoadedMetadata = () => {
@@ -140,41 +161,100 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       audio.removeEventListener('ended', handleEnded);
       audio.removeEventListener('error', handleError);
       audio.pause();
+      nextAudioRef.current?.pause();
     };
   }, [repeatMode]);
 
-  const playTrack = useCallback((track: Track) => {
-    if (audioRef.current) {
-      // If same track, toggle play/pause
-      if (currentTrack?.id === track.id) {
-        if (isPlaying) {
-          audioRef.current.pause();
-        } else {
-          audioRef.current.play();
-        }
-        setIsPlaying(!isPlaying);
-        return;
+  const playTrack = useCallback(async (track: Track) => {
+    if (!audioRef.current || !nextAudioRef.current) return;
+
+    // If same track, toggle play/pause
+    if (currentTrack?.id === track.id) {
+      if (isPlaying) {
+        audioRef.current.pause();
+      } else {
+        audioRef.current.play();
       }
+      setIsPlaying(!isPlaying);
+      return;
+    }
+
+    const oldAudio = audioRef.current;
+    const isOldPlaying = !oldAudio.paused && oldAudio.src;
+
+    // Prepare new audio
+    nextAudioRef.current.src = track.audioUrl;
+    nextAudioRef.current.volume = crossfadeEnabled ? 0 : volume;
+
+    try {
+      await nextAudioRef.current.play();
       
-      // Explicitly pause and reset before playing new track
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
+      if (crossfadeEnabled && isOldPlaying) {
+        isCrossfading.current = true;
+        // Crossfade: fade out old, fade in new
+        await crossfade(oldAudio, nextAudioRef.current, volume);
+        isCrossfading.current = false;
+      } else if (crossfadeEnabled) {
+        // Just fade in the new track
+        await fadeIn(nextAudioRef.current, volume);
+      } else {
+        nextAudioRef.current.volume = volume;
+      }
+
+      // Stop old audio
+      oldAudio.pause();
+      oldAudio.currentTime = 0;
+
+      // Swap audio refs
+      const temp = audioRef.current;
+      audioRef.current = nextAudioRef.current;
+      nextAudioRef.current = temp;
+
+      // Re-attach event listeners to new current audio
+      const audio = audioRef.current;
       
-      audioRef.current.src = track.audioUrl;
-      audioRef.current.play().catch(err => {
-        console.error('Failed to play audio:', err);
+      const handleTimeUpdate = () => {
+        if (!isCrossfading.current) {
+          setProgress(audio.currentTime);
+        }
+      };
+      const handleLoadedMetadata = () => setDuration(audio.duration);
+      const handleEnded = () => {
+        if (repeatMode === 'one') {
+          audio.currentTime = 0;
+          audio.play();
+        } else {
+          nextTrack();
+        }
+      };
+      const handleError = () => {
         setIsPlaying(false);
         toast({
           title: "Playback Error",
-          description: `Failed to play "${track.title}". Please try again.`,
+          description: "Failed to load track.",
           variant: "destructive",
         });
-      });
+      };
+
+      audio.addEventListener('timeupdate', handleTimeUpdate);
+      audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+      audio.addEventListener('ended', handleEnded);
+      audio.addEventListener('error', handleError);
+
       setCurrentTrack(track);
       setIsPlaying(true);
       setProgress(0);
+      setDuration(audio.duration || 0);
+    } catch (err) {
+      console.error('Failed to play audio:', err);
+      setIsPlaying(false);
+      toast({
+        title: "Playback Error",
+        description: `Failed to play "${track.title}". Please try again.`,
+        variant: "destructive",
+      });
     }
-  }, [currentTrack, isPlaying]);
+  }, [currentTrack, isPlaying, volume, crossfadeEnabled, crossfade, fadeIn, repeatMode]);
 
   const togglePlay = useCallback(() => {
     if (audioRef.current && currentTrack) {
@@ -275,6 +355,16 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   }, []);
 
+  const toggleCrossfade = useCallback(() => {
+    setCrossfadeEnabled(prev => !prev);
+    toast({
+      title: crossfadeEnabled ? "Crossfade Disabled" : "Crossfade Enabled",
+      description: crossfadeEnabled 
+        ? "Tracks will switch instantly" 
+        : "Smooth transitions between tracks",
+    });
+  }, [crossfadeEnabled]);
+
   const addToQueue = useCallback((track: Track) => {
     setQueue(prev => [...prev, track]);
     toast({
@@ -328,6 +418,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isShuffle,
         repeatMode,
         queue,
+        crossfadeEnabled,
         playTrack,
         togglePlay,
         nextTrack,
@@ -336,6 +427,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setVolume,
         toggleShuffle,
         toggleRepeat,
+        toggleCrossfade,
         addToQueue,
         removeFromQueue,
         clearQueue,

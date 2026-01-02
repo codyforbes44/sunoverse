@@ -14,6 +14,7 @@ import {
   Heart,
   ChevronUp,
   Keyboard,
+  Waves,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -74,6 +75,7 @@ const MusicPlayer: React.FC = () => {
     volume,
     isShuffle,
     repeatMode,
+    crossfadeEnabled,
     togglePlay,
     nextTrack,
     previousTrack,
@@ -81,6 +83,7 @@ const MusicPlayer: React.FC = () => {
     setVolume,
     toggleShuffle,
     toggleRepeat,
+    toggleCrossfade,
   } = usePlayer();
 
   if (!currentTrack) {
@@ -236,6 +239,26 @@ const MusicPlayer: React.FC = () => {
               <Button variant="ghost" size="icon" className="w-8 h-8 text-muted-foreground hover:text-foreground">
                 <ListMusic className="w-4 h-4" />
               </Button>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={toggleCrossfade}
+                      className={cn(
+                        'w-8 h-8',
+                        crossfadeEnabled ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      <Waves className="w-4 h-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top">
+                    <p>Crossfade {crossfadeEnabled ? 'On' : 'Off'}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <KeyboardShortcutsTooltip />
               <div className="flex items-center gap-2">
                 <Button
