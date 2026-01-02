@@ -1,5 +1,9 @@
 import React, { createContext, useContext, useState, useRef, useEffect, useCallback } from 'react';
 import { Track, tracks as allTracks } from '@/data/mockData';
+import { useMediaSession } from '@/hooks/useMediaSession';
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import { getPersistedState } from '@/hooks/useQueuePersistence';
+import { toast } from '@/hooks/use-toast';
 
 interface PlayerContextType {
   currentTrack: Track | null;
@@ -34,6 +38,8 @@ export const usePlayer = () => {
   return context;
 };
 
+const STORAGE_KEY = 'sunoverse_player_state';
+
 export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
@@ -44,6 +50,51 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [isShuffle, setIsShuffle] = useState(false);
   const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('off');
   const [queue, setQueue] = useState<Track[]>([]);
+  const [isInitialized, setIsInitialized] = useState(false);
+
+  // Restore persisted state on mount
+  useEffect(() => {
+    const persistedState = getPersistedState();
+    if (persistedState) {
+      // Restore volume
+      setVolumeState(persistedState.volume);
+      
+      // Restore current track
+      if (persistedState.currentTrackId) {
+        const track = allTracks.find(t => t.id === persistedState.currentTrackId);
+        if (track) {
+          setCurrentTrack(track);
+          setProgress(persistedState.progress);
+        }
+      }
+      
+      // Restore queue
+      if (persistedState.queue.length > 0) {
+        const restoredQueue = persistedState.queue
+          .map(id => allTracks.find(t => t.id === id))
+          .filter((t): t is Track => t !== undefined);
+        setQueue(restoredQueue);
+      }
+    }
+    setIsInitialized(true);
+  }, []);
+
+  // Persist state to localStorage
+  useEffect(() => {
+    if (!isInitialized) return;
+    
+    const state = {
+      currentTrackId: currentTrack?.id || null,
+      queue: queue.map(t => t.id),
+      volume,
+      progress,
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      console.warn('Failed to save player state:', e);
+    }
+  }, [currentTrack, queue, volume, progress, isInitialized]);
 
   useEffect(() => {
     audioRef.current = new Audio();
@@ -71,6 +122,11 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const handleError = () => {
       console.error('Audio failed to load:', audio.src);
       setIsPlaying(false);
+      toast({
+        title: "Playback Error",
+        description: "Failed to load track. Skipping to next.",
+        variant: "destructive",
+      });
     };
 
     audio.addEventListener('timeupdate', handleTimeUpdate);
@@ -108,6 +164,11 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       audioRef.current.play().catch(err => {
         console.error('Failed to play audio:', err);
         setIsPlaying(false);
+        toast({
+          title: "Playback Error",
+          description: `Failed to play "${track.title}". Please try again.`,
+          variant: "destructive",
+        });
       });
       setCurrentTrack(track);
       setIsPlaying(true);
@@ -169,12 +230,38 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, []);
 
+  const seekForward = useCallback(() => {
+    if (audioRef.current) {
+      const newTime = Math.min(audioRef.current.currentTime + 10, duration);
+      audioRef.current.currentTime = newTime;
+      setProgress(newTime);
+    }
+  }, [duration]);
+
+  const seekBackward = useCallback(() => {
+    if (audioRef.current) {
+      const newTime = Math.max(audioRef.current.currentTime - 10, 0);
+      audioRef.current.currentTime = newTime;
+      setProgress(newTime);
+    }
+  }, []);
+
   const setVolume = useCallback((newVolume: number) => {
     if (audioRef.current) {
       audioRef.current.volume = newVolume;
       setVolumeState(newVolume);
     }
   }, []);
+
+  const volumeUp = useCallback(() => {
+    const newVolume = Math.min(volume + 0.1, 1);
+    setVolume(newVolume);
+  }, [volume, setVolume]);
+
+  const volumeDown = useCallback(() => {
+    const newVolume = Math.max(volume - 0.1, 0);
+    setVolume(newVolume);
+  }, [volume, setVolume]);
 
   const toggleShuffle = useCallback(() => {
     setIsShuffle(prev => !prev);
@@ -190,6 +277,10 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const addToQueue = useCallback((track: Track) => {
     setQueue(prev => [...prev, track]);
+    toast({
+      title: "Added to Queue",
+      description: `"${track.title}" added to queue`,
+    });
   }, []);
 
   const removeFromQueue = useCallback((trackId: string) => {
@@ -203,6 +294,28 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const setQueueTracks = useCallback((tracks: Track[]) => {
     setQueue(tracks);
   }, []);
+
+  // Media Session API for lock screen controls
+  useMediaSession({
+    currentTrack,
+    isPlaying,
+    onPlay: togglePlay,
+    onPause: togglePlay,
+    onNextTrack: nextTrack,
+    onPreviousTrack: previousTrack,
+    onSeekForward: seekForward,
+    onSeekBackward: seekBackward,
+  });
+
+  // Keyboard shortcuts
+  useKeyboardShortcuts({
+    onTogglePlay: togglePlay,
+    onSeekForward: seekForward,
+    onSeekBackward: seekBackward,
+    onVolumeUp: volumeUp,
+    onVolumeDown: volumeDown,
+    enabled: true,
+  });
 
   return (
     <PlayerContext.Provider
